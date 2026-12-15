@@ -1,0 +1,12 @@
+{
+  "name": "sovereign",
+  "private": true,
+  "packageManager": "pnpm@11.5.1",
+  "scripts": {
+    "dev": "pnpm --filter @sovereign/desktop host:build && pnpm --filter @sovereign/desktop tauri dev",
+    "build": "pnpm --filter @sovereign/subkill-runner build:sidecar && pnpm --filter @sovereign/desktop host:build:release && pnpm --filter @sovereign/desktop tauri build",
+    "ext:dev": "pnpm --filter @sovereign/extension dev",
+    "ext:build": "pnpm --filter @sovereign/extension build",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

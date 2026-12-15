@@ -1,0 +1,43 @@
+{
+  "name": "@sovereign/extension",
+  "displayName": "Sovereign",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Truth Lens search panel and Focus Shield blocker. Talks only to the local Sovereign app.",
+  "scripts": {
+    "dev": "plasmo dev",
+    "build": "plasmo build",
+    "package": "plasmo package",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "plasmo": "^0.90",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.1",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "typescript": "^5.8"
+  },
+  "manifest": {
+    "minimum_chrome_version": "116",
+    "permissions": [
+      "storage",
+      "alarms",
+      "declarativeNetRequest",
+      "nativeMessaging",
+      "activeTab",
+      "scripting"
+    ],
+    "host_permissions": [
+      "https://www.google.com/search*",
+      "https://www.bing.com/search*"
+    ],
+    "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqCEeDKQecd3eSzo35fYDAPB87zEAE7Q5BfQ8MJ9OBrmBSWG90GWVf3RBbY1IzDqIoeQq0e4lKxgNCKjk9s3tI1srxrpVfVSt1lJw99UTEY8y9QYw6SJRlOh4MmLQ82zklfuYOY1GPj5lYTFSXqgIvhWNmFOqf2H7p6QRV70WTKfOtdWspQPv1Zwf2SMxaxNjPbyOI9SIGATuPgWbpS5NuQzItDCjLRVNa6ceSvHD1b/gj53nPsiTmXnqcrBCmV59Y5TVdVByCeNh2knA88DkdtrF1Knj3uA74coHNjPwIx6rn+PW3L0Rey9gEM2tKaZTVLZE7PNjpEOhRmb0m3BYHQIDAQAB",
+    "optional_host_permissions": [
+      "https://*/*"
+    ]
+  }
+}

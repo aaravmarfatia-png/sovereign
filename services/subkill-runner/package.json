@@ -1,0 +1,20 @@
+{
+  "name": "@sovereign/subkill-runner",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Playwright sidecar. Reads one job as JSON on stdin and writes NDJSON progress events on stdout.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:sidecar": "node scripts/build-sidecar.mjs",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.55"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.8"
+  }
+}

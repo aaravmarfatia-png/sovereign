@@ -1,0 +1,10 @@
+node_modules/
+target/
+dist/
+build/
+.plasmo/
+*.db
+*.db-*
+apps/desktop/src-tauri/binaries/subkill-runner-*
+!apps/desktop/src-tauri/binaries/.gitkeep
+dist/

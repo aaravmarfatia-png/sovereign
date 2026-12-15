@@ -1,0 +1,62 @@
+[package]
+name = "sovereign"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+default-run = "sovereign"
+
+[lib]
+name = "sovereign_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# App shell
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"   # native "choose vault folder" picker
+tauri-plugin-opener = "2"  # open result links in the default browser
+tauri-plugin-shell = "2"    # Rust-side sidecar spawning only (frontend gets no shell perms)
+
+# Async + serialization
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "process", "sync", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Database (bundled SQLite is compiled with FTS5 enabled)
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros", "chrono", "derive"] }
+
+# Errors
+thiserror = "2"
+anyhow = "1"
+
+# Pillar II: OS keychain (macOS Keychain, Windows Credential Manager, Secret Service)
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+secrecy = { version = "0.10", features = ["serde"] }  # Deserialize only; Serialize stays blocked
+zeroize = { version = "1", features = ["derive"] }
+
+# Pillar III: filesystem watcher
+notify = "8"
+notify-debouncer-full = "0.5"
+
+# Pillar V: parsing + hashing
+regex = "1"
+sha2 = "0.10"
+hex = "0.4"
+
+# Misc
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6"                  # same data_dir Tauri uses, for the native host
+uuid = { version = "1", features = ["v4", "serde"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tokio-util = "0.7.19"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "gzip", "query"] }
+
+[[bin]]
+name = "sovereign-host"
+path = "src/bin/sovereign-host.rs"
+
+[dev-dependencies]
+tempfile = "3"

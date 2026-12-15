@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* No animations or transitions anywhere. */
+*, *::before, *::after { transition: none !important; animation: none !important; }
+:root { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+:focus-visible { outline: 1px solid #a3a3a3; outline-offset: 1px; }
