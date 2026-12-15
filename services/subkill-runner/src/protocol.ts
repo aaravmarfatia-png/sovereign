@@ -7,6 +7,8 @@ export type Job = {
   job_id: number
   login_url: string
   billing_url: string | null
+  /** Site script id (registry.ts); null/"generic" = detect from the login host. */
+  script_id: string | null
   username: string
   password: string
   /** Visible browser so the user can solve CAPTCHA/2FA by hand. */
@@ -44,12 +46,15 @@ export function parseJob(raw: string): Job {
       throw new Error(`job.${k} must be https`)
     return u.href
   }
+  const scriptId = j.script_id == null ? null : String(j.script_id)
+  if (scriptId !== null && !/^[a-z0-9_-]{1,32}$/.test(scriptId)) throw new Error("job.script_id invalid")
   const login = url("login_url")
   if (!login) throw new Error("job.login_url missing")
   return {
     job_id: Number(j.job_id),
     login_url: login,
     billing_url: url("billing_url"),
+    script_id: scriptId,
     username: str("username"),
     password: str("password"),
     headed: Boolean(j.headed),

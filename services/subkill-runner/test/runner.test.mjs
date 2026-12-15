@@ -122,3 +122,65 @@ test("malformed job is rejected before launching a browser", async () => {
   assert.equal(r.last.event, "failed")
   assert.equal(r.code, 2)
 })
+
+// --- site scripts (registry) ---
+
+test("generic flow cannot find a cancel control labelled only 'Cancel online'", async () => {
+  resetState()
+  const r = await runJob(job("nyt", { script_id: "generic" }))
+  assert.equal(r.last.event, "needs_user", JSON.stringify(r.events))
+  assert.match(r.last.reason, /billing or subscription page/)
+  assert.equal(portal.state.cancelled, false)
+})
+
+test("nyt script cancels through 'Cancel online' without touching a decoy", async () => {
+  resetState()
+  const j = job("nyt", { script_id: "nyt" })
+  const r = await runJob(j)
+  assert.equal(r.last.event, "done", JSON.stringify(r.events))
+  assert.equal(r.last.status, "cancelled")
+  assert.equal(portal.state.cancelled, true)
+  assert.deepEqual(portal.state.decoys, [])
+  assert.ok(r.events.some((e) => e.step === "script" && e.detail === "nyt"))
+  assert.equal(r.events.filter((e) => e.step === "click")[0].detail, "Cancel online")
+})
+
+test("nyt script dry run clicks nothing", async () => {
+  resetState()
+  const r = await runJob(job("nyt", { script_id: "nyt", dry_run: true }))
+  assert.equal(r.last.status, "dry_run_ok", JSON.stringify(r.events))
+  assert.match(r.last.detail, /Cancel online/)
+  assert.equal(portal.state.cancelled, false)
+})
+
+test("nyt script reports phone-only cancellation as needs_user", async () => {
+  resetState()
+  const r = await runJob(job("nytphone", { script_id: "nyt" }))
+  assert.equal(r.last.event, "needs_user", JSON.stringify(r.events))
+  assert.match(r.last.reason, /phone or chat/)
+  assert.deepEqual(portal.state.decoys, [])
+})
+
+test("no script_id falls back to the generic flow for an unknown host", async () => {
+  resetState()
+  const r = await runJob(job("std", { script_id: null }))
+  assert.equal(r.last.status, "cancelled", JSON.stringify(r.events))
+  assert.ok(r.events.some((e) => e.step === "script" && e.detail === "generic"))
+})
+
+test("unknown script_id fails instead of silently running the generic flow", async () => {
+  resetState()
+  const r = await runJob(job("std", { script_id: "nope" }))
+  assert.equal(r.last.event, "failed")
+  assert.match(r.last.error, /unknown script_id/)
+  assert.equal(portal.state.cancelled, false)
+})
+
+test("registry picks nyt from the login host, and only then", async () => {
+  const { pickScript } = await import(path.resolve(path.dirname(RUNNER), "registry.mjs"))
+  assert.equal(pickScript(null, "https://myaccount.nytimes.com/auth/login").id, "nyt")
+  assert.equal(pickScript("generic", "https://www.nytimes.com/").id, "nyt")
+  assert.equal(pickScript(null, "https://nytimes.com.evil.example/login").id, "generic")
+  assert.equal(pickScript(null, "https://notnytimes.com/login").id, "generic")
+  assert.throws(() => pickScript("nope", "https://example.com/"), /unknown script_id/)
+})

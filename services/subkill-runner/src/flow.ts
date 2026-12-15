@@ -5,6 +5,7 @@
 import type { BrowserContext, Page } from "playwright-core"
 
 import { emit, type Job } from "./protocol"
+import { GENERIC, pickScript, type SiteScript } from "./registry"
 import {
   ALLOW,
   BILLING_LINKS,
@@ -21,6 +22,12 @@ const MAX_BILLING_PAGES = 8
 const SETTLE_MS = 400
 
 export class NeedsUser extends Error {}
+
+// One job per process, so the active site script is module state rather than
+// a parameter threaded through every helper.
+let script: SiteScript = GENERIC
+const denied = (name: string) => DENY.test(name) || (script.deny?.test(name) ?? false)
+const allowed = (name: string) => [...(script.allow ?? []), ...ALLOW].some((re) => re.test(name))
 
 type Clickable = { idx: number; name: string; href: string | null }
 
@@ -137,7 +144,13 @@ export async function login(page: Page, job: Job) {
 // Billing page discovery
 // ---------------------------------------------------------------------------
 
-const isCancelControl = (name: string) => !DENY.test(name) && ALLOW.some((re) => re.test(name))
+/** A site script can recognise "call us to cancel" pages; there is nothing to click. */
+async function checkOffline(page: Page) {
+  if (!script.offline) return
+  if (script.offline.pattern.test(await bodyText(page))) throw new NeedsUser(script.offline.message)
+}
+
+const isCancelControl = (name: string) => !denied(name) && allowed(name)
 
 async function hasCancelControl(page: Page) {
   return (await clickables(page)).some((c) => isCancelControl(c.name))
@@ -171,8 +184,9 @@ export async function findBilling(page: Page, job: Job) {
       emit({ event: "step", step: "billing_found", detail: page.url() })
       return
     }
+    await checkOffline(page)
     for (const c of controls) {
-      if (!c.href || DENY.test(c.name)) continue
+      if (!c.href || denied(c.name)) continue
       let u: URL
       try {
         u = new URL(c.href)
@@ -212,17 +226,17 @@ async function answerSurvey(page: Page): Promise<boolean> {
 }
 
 function pickControl(controls: Clickable[], survey: boolean): Clickable | null {
-  for (const re of ALLOW) {
-    const hit = controls.find((c) => re.test(c.name) && !DENY.test(c.name))
+  for (const re of [...(script.allow ?? []), ...ALLOW]) {
+    const hit = controls.find((c) => re.test(c.name) && !denied(c.name))
     if (hit) return hit
   }
-  if (survey) return controls.find((c) => SURVEY_ADVANCE.test(c.name) && !DENY.test(c.name)) ?? null
+  if (survey) return controls.find((c) => SURVEY_ADVANCE.test(c.name) && !denied(c.name)) ?? null
   return null
 }
 
 async function confirmed(page: Page): Promise<boolean> {
   const text = await bodyText(page)
-  if (!SUCCESS.test(text) || NOT_YET.test(text)) return false
+  if (!(SUCCESS.test(text) || script.success?.test(text)) || NOT_YET.test(text)) return false
   return !(await hasCancelControl(page)) // a page still offering "cancel" hasn't finished
 }
 
@@ -239,7 +253,10 @@ export async function cancelFlow(page: Page, job: Job): Promise<{ status: "cance
     const survey = await answerSurvey(page)
     const controls = await clickables(page)
     const target = pickControl(controls, survey)
-    if (!target) throw new NeedsUser(`no safe next step on ${new URL(page.url()).pathname}; finish by hand`)
+    if (!target) {
+      await checkOffline(page)
+      throw new NeedsUser(`no safe next step on ${new URL(page.url()).pathname}; finish by hand`)
+    }
     if (job.dry_run) {
       emit({ event: "step", step: "dry_run_stop", detail: `would click "${target.name}"` })
       return { status: "dry_run_ok", detail: `found "${target.name}" on ${page.url()}` }
@@ -256,6 +273,11 @@ export async function cancelFlow(page: Page, job: Job): Promise<{ status: "cance
 export async function run(ctx: BrowserContext, job: Job) {
   const page = ctx.pages()[0] ?? (await ctx.newPage())
   page.setDefaultTimeout(15_000)
+  script = pickScript(job.script_id, job.login_url)
+  emit({ event: "step", step: "script", detail: script.id })
+  // The default billing page only makes sense on the site's own host (not a test portal or mirror).
+  if (!job.billing_url && script.billingUrl && script.matches(new URL(job.login_url).hostname.toLowerCase()))
+    job = { ...job, billing_url: script.billingUrl }
   try {
     await login(page, job)
     await findBilling(page, job)

@@ -15,8 +15,10 @@ import { build } from "esbuild"
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const out = path.join(pkg, "dist", "runner.mjs")
 await build({
-  entryPoints: [path.join(pkg, "src", "index.ts")],
-  outfile: out,
+  // registry.mjs is only for tests (host auto-detection); the runner bundles its own copy.
+  entryPoints: { runner: path.join(pkg, "src", "index.ts"), registry: path.join(pkg, "src", "registry.ts") },
+  outdir: path.dirname(out),
+  outExtension: { ".js": ".mjs" },
   bundle: true,
   platform: "node",
   format: "esm",
