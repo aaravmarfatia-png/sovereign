@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Mono; src: url(fonts/GeistMono-Regular.ttf); }
+@font-face { font-family: Mono; font-weight: 700; src: url(fonts/GeistMono-Bold.ttf); }
+@font-face { font-family: Serif; font-style: italic; src: url(fonts/InstrumentSerif-Italic.ttf); }
+@font-face { font-family: Serif; src: url(fonts/InstrumentSerif-Regular.ttf); }
+:root { --bg:#0b0b0b; --mark:#2a2a2a; --rule:#1a1a1a; --bone:#cfcac0; --dim:#77736b; --ok:#4ade80; --err:#f87171; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#000; }
+.frame { position:relative; background:var(--bg); color:var(--bone); font-family:Mono; overflow:hidden; margin-bottom:40px;
+  background-image:
+    linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 40px 40px; background-position: -1px -1px; }
+.label { font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); }
+.serif { font-family:Serif; font-style:italic; color:#f4f1ea; letter-spacing:-.01em; }
+.ok { color:var(--ok); } .err { color:var(--err); } .dim { color:var(--dim); }
+.corner { position:absolute; font-size:12px; letter-spacing:.12em; color:var(--dim); text-transform:uppercase; }
+.ticks { display:grid; gap:0; }
+.ticks i { display:block; width:2px; height:14px; background:var(--mark); justify-self:center; }
+.ticks i.g { background:var(--ok); }
+.row { display:flex; gap:24px; align-items:baseline; font-size:22px; line-height:1; padding:14px 0; border-bottom:1px solid #222; }
+.row .k { width:200px; color:var(--dim); font-size:15px; letter-spacing:.1em; text-transform:uppercase; }
+.wordmark { font-family:Serif; font-size:44px; color:#f4f1ea; }
+</style></head><body>
+
+<!-- 1. OG 1200x630 -->
+<div class="frame" id="og" style="width:1200px;height:630px">
+  <div class="corner" style="left:80px;top:60px">Sovereign · v1</div>
+  <div class="corner" style="right:80px;top:60px">local-first · no account · no telemetry</div>
+  <div style="position:absolute;left:80px;top:150px;width:700px">
+    <div class="serif" style="font-size:76px;line-height:1.02">The internet is built to waste your time.</div>
+    <div style="margin-top:28px;font-size:22px;line-height:1.5;color:var(--bone)">This runs on your side.</div>
+  </div>
+  <div id="og-ticks" class="ticks" style="position:absolute;right:80px;top:150px;width:280px;grid-template-columns:repeat(14,20px);row-gap:12px"></div>
+  <div class="corner" style="left:80px;bottom:60px;color:var(--bone)">SubKill · Life Vault · Focus Shield · Truth Lens</div>
+  <div class="corner ok" style="right:80px;bottom:60px">from $20, once</div>
+</div>
+
+<!-- 2. PH SubKill 1270x760 -->
+<div class="frame" id="ph-subkill" style="width:1270px;height:760px">
+  <div class="corner" style="left:80px;top:60px">01 · SubKill</div>
+  <div class="corner" style="right:80px;top:60px">runs in your own browser</div>
+  <div class="serif" style="position:absolute;left:80px;top:130px;font-size:64px;line-height:1.05;width:1100px">It won’t click “Keep my plan.”</div>
+  <div style="position:absolute;left:80px;top:290px;width:1110px">
+    <div class="row"><span class="k">step 1</span><span>log in</span><span class="ok" style="margin-left:auto">✓</span></div>
+    <div class="row"><span class="k">step 2</span><span>find billing page</span><span class="ok" style="margin-left:auto">✓</span></div>
+    <div class="row"><span class="k">step 3</span><span class="dim" style="text-decoration:line-through">“Keep my benefits”</span><span class="err" style="margin-left:auto">refused</span></div>
+    <div class="row"><span class="k">step 4</span><span class="dim" style="text-decoration:line-through">“Take 50% off instead”</span><span class="err" style="margin-left:auto">refused</span></div>
+    <div class="row"><span class="k">step 5</span><span>confirmation page found</span><span class="ok" style="margin-left:auto">✓ cancelled</span></div>
+  </div>
+  <div style="position:absolute;left:80px;bottom:60px;font-size:15px;letter-spacing:.1em;text-transform:uppercase" class="dim">saved in the next 12 months</div>
+  <div class="ok" style="position:absolute;right:80px;bottom:52px;font-size:30px">USD 204.00</div>
+</div>
+
+<!-- 3. PH Life Vault -->
+<div class="frame" id="ph-vault" style="width:1270px;height:760px">
+  <div class="corner" style="left:80px;top:60px">02 · Life Vault</div>
+  <div class="corner" style="right:80px;top:60px">OCR on your machine</div>
+  <div class="serif" style="position:absolute;left:80px;top:130px;font-size:64px;line-height:1.05;width:1100px">Drop the mess. Get a filing system.</div>
+  <div style="position:absolute;left:80px;top:300px;width:1110px;font-size:21px">
+    <div class="row"><span class="dim" style="width:420px;text-decoration:line-through">scan_0034 (2).pdf</span><span class="dim">→</span><span>2026-04-15_Medical_Bill_<span class="ok">USD150.00</span>.pdf</span></div>
+    <div class="row"><span class="dim" style="width:420px;text-decoration:line-through">IMG_4471.jpg</span><span class="dim">→</span><span>2026-11-30_Receipt_<span class="ok">USD9.18</span>.jpg</span></div>
+    <div class="row"><span class="dim" style="width:420px;text-decoration:line-through">statement(1).pdf</span><span class="dim">→</span><span>2026-10-01_Utility_Bill_<span class="ok">USD31.20</span>.pdf</span></div>
+    <div class="row"><span class="dim" style="width:420px;text-decoration:line-through">Download.pdf</span><span class="dim">→</span><span>2026-03-02_Invoice_<span class="ok">USD1250.00</span>.pdf</span></div>
+  </div>
+  <div class="corner" style="left:80px;bottom:60px;color:var(--bone)">originals never touched</div>
+  <div class="corner" style="right:80px;bottom:60px">date · type · amount, read locally</div>
+</div>
+
+<!-- 4. PH Focus Shield -->
+<div class="frame" id="ph-focus" style="width:1270px;height:760px">
+  <div class="corner" style="left:80px;top:60px">03 · Focus Shield</div>
+  <div class="corner" style="right:80px;top:60px">paste disabled</div>
+  <div class="serif" style="position:absolute;left:80px;top:130px;font-size:64px;line-height:1.05;width:1100px">To unlock the feed, type 100 characters.</div>
+  <div id="challenge" style="position:absolute;left:80px;top:300px;width:1110px;display:grid;grid-template-columns:repeat(25,1fr);row-gap:22px;font-size:34px;text-align:center"></div>
+  <div class="corner" style="left:80px;bottom:60px;color:var(--bone)">47/100 · wrong character at position 48</div>
+  <div class="corner" style="right:80px;bottom:60px">a new string every time</div>
+</div>
+
+<!-- 5. PH Library -->
+<div class="frame" id="ph-library" style="width:1270px;height:760px">
+  <div class="corner" style="left:80px;top:60px">04 · Your library</div>
+  <div class="corner" style="right:80px;top:60px">sync = your iCloud or Dropbox</div>
+  <div class="serif" style="position:absolute;left:80px;top:130px;font-size:64px;line-height:1.05;width:1100px">Your data is a folder you own.</div>
+  <div style="position:absolute;left:80px;top:300px;font-size:22px;line-height:1.75;white-space:pre">iCloud Drive/Sovereign/
+├── settings.json
+├── domains.json
+├── subscriptions.json   <span class="dim">no passwords: those stay in your keychain</span>
+├── savings.json
+├── notes/<span class="dim">*.md</span>
+└── Vault/Medical_Bill/2026/…</div>
+  <div class="corner" style="left:80px;bottom:60px;color:var(--bone)">0 accounts · 0 trackers · 0 servers</div>
+  <div class="corner ok" style="right:80px;bottom:60px">plain JSON & Markdown</div>
+</div>
+
+<!-- 6. Square 1080 -->
+<div class="frame" id="square" style="width:1080px;height:1080px">
+  <div class="corner" style="left:80px;top:72px">Sovereign</div>
+  <div class="corner" style="right:80px;top:72px">consumer defense</div>
+  <div id="sq-ticks" class="ticks" style="position:absolute;left:80px;top:160px;width:920px;grid-template-columns:repeat(46,20px);row-gap:12px"></div>
+  <div class="serif" style="position:absolute;left:80px;bottom:200px;font-size:72px;line-height:1.05;width:900px">The internet won’t get better on its own. Your corner of it can.</div>
+  <div class="corner" style="left:80px;bottom:72px;color:var(--bone)">local-first · no account · no telemetry</div>
+  <div class="corner ok" style="right:80px;bottom:72px">from $20, once</div>
+</div>
+
+<script>
+// Deterministic tick fields: one ledger row "confirmed" in green.
+function ticks(id, n, cols, greenRow) {
+  const el = document.getElementById(id)
+  for (let i = 0; i < n; i++) {
+    const t = document.createElement("i")
+    if (Math.floor(i / cols) === greenRow) t.className = "g"
+    el.appendChild(t)
+  }
+}
+ticks("og-ticks", 14 * 12, 14, 7)
+ticks("sq-ticks", 46 * 18, 46, 12)
+// Focus Shield challenge: 100 chars, first 47 typed green, 48th red.
+const A = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*+=?"
+let s = 7, out = ""
+for (let i = 0; i < 100; i++) { s = (s * 1103515245 + 12345) % 2147483648; out += A[s % A.length] }
+document.getElementById("challenge").innerHTML = [...out].map((c, i) =>
+  `<span style="padding-bottom:8px;border-bottom:1px solid ${i < 47 ? "#1f4d31" : i === 47 ? "var(--err)" : "#262626"};color:${i < 47 ? "var(--ok)" : i === 47 ? "var(--err)" : "#5d5a54"}">${c.replace("&","&amp;").replace("<","&lt;")}</span>`).join("")
+</script>
+</body></html>

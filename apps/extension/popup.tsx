@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react"
 
 import { ungrantedDomains } from "~lib/autoindex"
 import { DEFAULT_SETTINGS, originFor, type Settings } from "~lib/protocol"
+import { focusCall, type FocusState } from "~lib/focusShield"
 import { describeError, rpc } from "~lib/rpc"
 
 type Status = { kind: "checking" } | { kind: "ok"; version: string } | { kind: "error"; message: string }
@@ -24,6 +25,7 @@ export default function Popup() {
   const [autoCount, setAutoCount] = useState(0)
   const [trustDomain, setTrustDomain] = useState(false)
   const [msg, setMsg] = useState("")
+  const [focus, setFocus] = useState<FocusState | null>(null)
 
   const refreshMissing = useCallback(async () => {
     try {
@@ -40,6 +42,7 @@ export default function Popup() {
     void (chrome.storage.sync.get(DEFAULT_SETTINGS) as Promise<Settings>).then(setSettings)
     void chrome.storage.session.get("autoIndexed").then((r) => setAutoCount((r.autoIndexed as number) ?? 0))
     void refreshMissing()
+    void focusCall({ op: "state" }).then((r) => r.ok && setFocus(r.state))
   }, [refreshMissing])
 
   const save = (patch: Partial<Settings>) => {
@@ -114,6 +117,13 @@ export default function Popup() {
         domain if new
       </label>
       {msg && <div>{msg}</div>}
+      <hr />
+      <div>
+        Focus Shield:{" "}
+        {!focus ? "…" : focus.active ? <b style={{ color: "#15803d" }}>up</b> : focus.bypassUntil ? `unlocked until ${new Date(focus.bypassUntil).toLocaleTimeString()}` : focus.config.enabled ? "outside focus hours" : "off"}
+        {" · "}
+        <button onClick={() => void chrome.runtime.openOptionsPage()}>settings</button>
+      </div>
     </div>
   )
 }

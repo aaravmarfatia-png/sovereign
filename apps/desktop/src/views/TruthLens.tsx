@@ -1,8 +1,9 @@
+import { listen } from "@tauri-apps/api/event"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { useEffect, useRef, useState } from "react"
 
 import { ImportTab } from "@/views/ImportTab"
-import { api, isTypingTarget, snippetParts, type BridgeStatus } from "@/lib/ipc"
+import { api, isTypingTarget, LIBRARY_EVENT, snippetParts, type BridgeStatus } from "@/lib/ipc"
 import { useTruth } from "@/lib/truthStore"
 
 type Tab = "search" | "domains" | "import"
@@ -133,6 +134,8 @@ function DomainsTab() {
 
   useEffect(() => {
     void loadDomains()
+    const un = listen(LIBRARY_EVENT, () => void loadDomains())
+    return () => void un.then((f) => f())
   }, [loadDomains])
   useEffect(() => {
     table.current?.children[sel]?.scrollIntoView({ block: "nearest" })

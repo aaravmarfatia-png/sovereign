@@ -80,7 +80,7 @@ Sovereign is a unified, local-first consumer defense software suite designed to 
 
 ### A.1 Launch cost constraint: $0
 The $50 one-time price stays, but launching must cost the founder $0 up front:
-- **Payments:** a merchant-of-record or payment processor with no monthly fee (e.g. Lemon Squeezy or Stripe Payment Links), paid only as a per-sale percentage.
+- **Payments:** a merchant-of-record or payment processor with no monthly fee (e.g. Polar, Paddle or Stripe Payment Links; Lemon Squeezy closed sign-ups and stops processing payments on March 31, 2027), paid only as a per-sale percentage.
 - **Distribution:** GitHub Releases for desktop installers; Chrome Web Store needs a one-time $5 developer fee, so ship the extension as a downloadable/unpacked build or via Edge Add-ons/Firefox AMO (free) until revenue covers it.
 - **Licensing:** offline-verifiable license keys (Ed25519-signed payload, public key embedded in the app). No license server.
 - **No servers of any kind.** Website on GitHub Pages. No paid code signing at launch (document the macOS Gatekeeper / Windows SmartScreen workaround; add signing once revenue covers it).
@@ -98,3 +98,19 @@ Already built and tested in this repo. Extend, don't replace:
 - **F-02 SubKill: runner done, app integration not.** `services/subkill-runner` (Playwright, generic login → billing → cancel flow with allow/deny lists, 7 passing e2e tests against `test/fixture-portal.mjs`). Remaining: Rust job queue + sidecar spawning (`subkill.rs`), Tauri commands, SubKill UI, money-saved ledger, per-site script registry (first: New York Times), release packaging of the sidecar (official Node binary + resources).
 - **F-03, F-04, F-05: not started.**
 - Coding standards: no `unwrap()` in production Rust, no external LLM APIs, minimalist keyboard-driven UI, no animations.
+
+---
+
+## Addendum B: Pricing tiers (December 16, 2026)
+
+Replaces the single $50 price in §8 and A.1. All one-time, offline Ed25519 keys carry a `tier`:
+
+| Tier | Price | Unlocks |
+|---|---|---|
+| Starter | $20 | library sync folder (F-03 move to iCloud/Dropbox), Truth Lens bulk import |
+| Plus | $40 | + Life Vault auto-filing (F-05 drop/inbox ingest) |
+| Pro | $50 | + live SubKill cancellations (F-02). Keys issued before tiers count as Pro. |
+
+14-day evaluation unlocks everything. Afterwards, free: Truth Lens search, notes, Focus Shield
+(runs in the extension and cannot be gated), SubKill dry runs, browsing filed documents.
+Policy lives in `license.rs` (`Feature::min_tier`).

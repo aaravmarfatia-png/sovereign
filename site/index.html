@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sovereign: consumer defense for a hostile internet</title>
+<meta name="description" content="Cancel subscriptions through dark patterns, file bills with on-device OCR, block feeds during focus hours, and see human answers beside your searches. Local-first. From $20, once.">
+<meta property="og:title" content="Sovereign: consumer defense software that runs on your computer">
+<meta property="og:description" content="Cancel subscriptions through dark patterns, file bills with on-device OCR, block feeds during focus hours. No account, no cloud. From $20, once.">
+<meta property="og:image" content="https://aaravmarfatia-png.github.io/sovereign-app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg:#0b0b0b; --fg:#d6d6d6; --dim:#8a8a8a; --hi:#fafafa; --ok:#4ade80; --line:#262626; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  main { max-width: 760px; margin: 0 auto; padding: 8vh 24px 80px; }
+  h1 { color:var(--hi); font-size: clamp(26px, 5vw, 40px); line-height:1.15; margin:0 0 16px; font-weight:600; letter-spacing:-0.02em; }
+  h2 { color:var(--hi); font-size:18px; margin:56px 0 12px; font-weight:600; }
+  p, li { color:var(--fg); }
+  .dim { color:var(--dim); }
+  .lead { font-size:18px; max-width: 60ch; }
+  a { color:var(--ok); }
+  .cta { display:inline-block; margin:24px 12px 0 0; padding:10px 18px; border:1px solid var(--ok); color:var(--bg); background:var(--ok); text-decoration:none; font-weight:600; }
+  .cta.alt { background:transparent; color:var(--ok); }
+  .tool { border-top:1px solid var(--line); padding:18px 0; }
+  .tool b { color:var(--hi); }
+  code, .file { background:#161616; padding:1px 6px; color:var(--hi); }
+  .before { text-decoration: line-through; color: var(--dim); }
+  ul { padding-left: 20px; }
+  footer { margin-top:72px; border-top:1px solid var(--line); padding-top:16px; font-size:13px; color:var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <p class="dim">sovereign v1</p>
+  <h1>The internet is built to waste your time and money. This runs on your side.</h1>
+  <p class="lead">One desktop app and a browser extension. They cancel subscriptions through dark patterns,
+    file your bills, block feeds during focus hours, and show you human answers beside your searches.
+    No account. No cloud. No telemetry.</p>
+  <a class="cta" href="https://github.com/aaravmarfatia-png/sovereign-app/releases/latest">Download v1 (free beta)</a>
+  <a class="cta alt" href="https://github.com/aaravmarfatia-png/sovereign-app/issues/new?template=beta-key.yml">Get a free beta key</a>
+
+  <h2>Five tools, one app</h2>
+  <div class="tool"><b>SubKill</b>: drives a real browser through login → billing → cancel. It won't click
+    "Keep my plan", it knows "your plan ends on … if you cancel" isn't a confirmation, and it stops to ask
+    you at CAPTCHAs, 2FA and phone-only flows. Every cancellation is added to a savings ledger that stays on your computer.</div>
+  <div class="tool"><b>Life Vault</b>: drop in bills and receipts.
+    <span class="file before">scan_0034 (2).pdf</span> → <span class="file">2026-04-15_Medical_Bill_USD150.00.pdf</span>.
+    OCR runs on your machine; the originals are never touched.</div>
+  <div class="tool"><b>Focus Shield</b>: blocks the feeds during the hours you set. To unlock, type 100 random
+    characters by hand. No pasting, and no loosening the rules while it's up.</div>
+  <div class="tool"><b>Truth Lens</b>: a panel of results from human forums and long-lived sites next to Google
+    and Bing, served from an index on your disk. Import Hacker News and Stack Exchange in one click.</div>
+  <div class="tool"><b>Your library</b>: settings, notes, subscriptions and the ledger are plain JSON and Markdown in a
+    folder you pick. Put it in iCloud Drive or Dropbox to sync. We don't run servers, so we hold none of your data.</div>
+
+  <h2>Fast because it's local</h2>
+  <p>Core local operations (search, lists, saves) finish in under 50 ms at the 99th percentile in our benchmark on a
+    seeded 50,000-page index. The worst case, a search made only of the most common words, takes about 110 ms.
+    We can't measure it on your machine, and we won't try: the app collects nothing about you.</p>
+
+  <h2 id="buy">Pay once. Pick a tier.</h2>
+  <p><b>Free during the beta:</b> <a href="https://github.com/aaravmarfatia-png/sovereign-app/issues/new?template=beta-key.yml">request a beta key</a> and get Pro free, for good. After the beta these are the one-time prices.</p>
+  <div class="tool"><b>Starter · $20</b>: sync your library through iCloud Drive or Dropbox, and bulk-import Hacker News and Stack Exchange into Truth Lens.</div>
+  <div class="tool"><b>Plus · $40</b>: everything in Starter, plus Life Vault auto-filing with on-device OCR.</div>
+  <div class="tool"><b>Pro · $50</b>: everything, including live SubKill cancellations.</div>
+  <ul>
+    <li>14-day evaluation with everything on. After it ends, search, notes, Focus Shield, SubKill dry runs and your filed documents keep working for free.</li>
+    <li>Upgrade any time by buying the higher tier and pasting the new key.</li>
+    <li>License keys are checked offline. There is no license server to go down or shut off.</li>
+    <li>Pro should pay for itself the first time SubKill cancels something.</li>
+  </ul>
+
+  <h2>Honest limits</h2>
+  <ul>
+    <li>SubKill needs Google Chrome installed. Some sites need you for a CAPTCHA or a phone call; it tells you when.</li>
+    <li>Scanned PDFs without a text layer go to a review list; images are OCR'd with Tesseract (free, installed separately).</li>
+    <li>macOS and Windows builds aren't code-signed yet. <a href="https://github.com/aaravmarfatia-png/sovereign-app/blob/main/INSTALL.md">How to open them</a>.</li>
+  </ul>
+
+  <footer>Sovereign is independent software. Questions: open an issue on GitHub.
+    <a href="https://github.com/aaravmarfatia-png/sovereign-app/blob/main/MANIFESTO.md">Read the manifesto</a>.</footer>
+</main>
+</body>
+</html>

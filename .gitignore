@@ -8,3 +8,6 @@ build/
 apps/desktop/src-tauri/binaries/subkill-runner-*
 !apps/desktop/src-tauri/binaries/.gitkeep
 dist/
+services/subkill-runner/dist-app/
+apps/desktop/src-tauri/binaries/sovereign-host-*
+*.tsbuildinfo

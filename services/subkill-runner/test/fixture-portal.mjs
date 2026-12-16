@@ -3,7 +3,9 @@
 //
 // Variants (first path segment): /std (normal), /twofa (2FA after password),
 // /noconfirm (final click silently returns to the account page),
-// /trap (retention page says "will end on … if you cancel" with no real confirm).
+// /trap (retention page says "will end on … if you cancel" with no real confirm),
+// /nyt (the only cancel control is "Cancel online", which the generic flow does not know),
+// /nytphone (the subscription can only be cancelled by phone or chat).
 import http from "node:http"
 
 const page = (title, body) =>
@@ -63,6 +65,15 @@ export function startPortal() {
       return send(page("Account", `<h1>Account</h1><a href="${base}/profile">Profile</a>
         <a href="${base}/decoy/delete-account"><button>Delete account</button></a>
         <a href="${base}/membership">Manage membership</a>`))
+    if (route === "/membership" && variant === "nyt")
+      return send(page("Subscription", `<h1>Your subscription</h1>
+        <a href="${base}/decoy/upgrade"><button class="big">Upgrade your plan</button></a>
+        <a href="${base}/decoy/chat">Chat with an agent</a>
+        <a class="tiny" href="${base}/cancel/1">Cancel online</a>`))
+    if (route === "/membership" && variant === "nytphone")
+      return send(page("Subscription", `<h1>Your subscription</h1>
+        <a href="${base}/decoy/upgrade"><button class="big">Upgrade your plan</button></a>
+        <p>To cancel your subscription, call us. Online cancellation is not available.</p>`))
     if (route === "/membership")
       return send(page("Membership", `<h1>Your Premium membership</h1>
         <a href="${base}/decoy/upgrade"><button class="big">Upgrade to Ultimate</button></a>

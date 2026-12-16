@@ -1,14 +1,56 @@
-import { StrictMode } from "react"
+import { StrictMode, useEffect, useState, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 
 import "./index.css"
+import { Notes } from "./views/Notes"
+import { Settings } from "./views/Settings"
+import { SubKill } from "./views/SubKill"
 import { TruthLens } from "./views/TruthLens"
+import { Vault } from "./views/Vault"
+
+type Pillar = { id: string; label: string; view: () => ReactNode }
+
+const PILLARS: Pillar[] = [
+  { id: "truth", label: "Truth Lens", view: () => <TruthLens /> },
+  { id: "subkill", label: "SubKill", view: () => <SubKill /> },
+  { id: "vault", label: "Life Vault", view: () => <Vault /> },
+  { id: "notes", label: "Notes", view: () => <Notes /> },
+  { id: "settings", label: "Settings", view: () => <Settings /> },
+]
 
 function App() {
+  const [active, setActive] = useState(0)
+
+  // ⌘1..⌘9 (Ctrl on Windows/Linux) switch pillars; bare digits stay with each pillar's own tabs.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
+      const n = Number(e.key)
+      if (Number.isInteger(n) && n >= 1 && n <= PILLARS.length) {
+        e.preventDefault()
+        setActive(n - 1)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+
+  const pillar = PILLARS[active] ?? PILLARS[0]
   return (
-    <main className="h-screen">
-      <TruthLens />
-    </main>
+    <div className="flex h-screen">
+      <aside className="flex w-36 shrink-0 flex-col border-r border-neutral-800 py-1.5 text-neutral-500">
+        {PILLARS.map((p, i) => (
+          <button
+            key={p.id}
+            onClick={() => setActive(i)}
+            className={`px-3 py-0.5 text-left ${i === active ? "text-neutral-100" : ""}`}
+          >
+            <span className="text-neutral-600">⌘{i + 1}</span> {p.label}
+          </button>
+        ))}
+      </aside>
+      <main className="min-w-0 flex-1">{pillar?.view()}</main>
+    </div>
   )
 }
 
