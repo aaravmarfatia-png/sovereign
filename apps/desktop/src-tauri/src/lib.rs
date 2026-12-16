@@ -9,6 +9,7 @@ pub mod importer;
 pub mod models;
 pub mod native_host;
 pub mod subkill;
+pub mod sync;
 mod text;
 pub mod truth_lens;
 
@@ -31,6 +32,43 @@ pub struct AppState {
     /// Cancellation handle of the running import, if any (one at a time).
     pub import: std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
     pub subkill: subkill::Runtime,
+    pub library: sync::Library,
+    /// Keeps the library folder watcher alive; replaced when the folder moves.
+    pub watcher: std::sync::Mutex<Option<sync::Watcher>>,
+}
+
+impl AppState {
+    /// Writes synced state back to the library files in the background, so
+    /// the command that changed it returns without waiting on disk.
+    pub fn persist(&self) {
+        let lib = self.library.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(e) = lib.export().await {
+                tracing::warn!(error = %e, "library export failed");
+            }
+        });
+    }
+}
+
+/// Starts watching the library folder; changes from other devices are imported
+/// and announced to the UI as `library-changed`.
+pub fn start_watcher(app: &tauri::AppHandle, lib: &sync::Library) -> Option<sync::Watcher> {
+    let handle = app.clone();
+    let on_change: std::sync::Arc<dyn Fn(sync::ImportReport, bool) + Send + Sync> =
+        std::sync::Arc::new(move |report, notes| {
+            use tauri::Emitter;
+            let payload = serde_json::json!({ "files": report.files, "notes": notes });
+            if let Err(e) = handle.emit(commands::LIBRARY_EVENT, payload) {
+                tracing::warn!(error = %e, "emit library change");
+            }
+        });
+    match lib.watch(on_change) {
+        Ok(w) => Some(w),
+        Err(e) => {
+            tracing::warn!(error = %e, "library watcher not running; changes from other devices load on restart");
+            None
+        }
+    }
 }
 
 /// Path of a sidecar that Tauri placed next to our executable.
@@ -99,11 +137,24 @@ pub fn run() -> anyhow::Result<()> {
                 data_dir: data_dir.join("subkill"),
                 wake: std::sync::Arc::new(tokio::sync::Notify::new()),
             };
+            let library = tauri::async_runtime::block_on(sync::Library::open(pool.clone(), data_dir.join("Library")))?;
+            tracing::info!(path = %library.dir().display(), "library ready");
+            let watcher = start_watcher(app.handle(), &library);
+
             let handle = app.handle().clone();
+            let export_lib = library.clone();
             let listener: subkill::JobListener = std::sync::Arc::new(move |job| {
                 use tauri::Emitter;
                 if let Err(e) = handle.emit(commands::SUBKILL_EVENT, job) {
                     tracing::warn!(error = %e, "emit subkill job");
+                }
+                if matches!(job.status, models::JobStatus::Succeeded | models::JobStatus::Failed | models::JobStatus::NeedsUser) {
+                    let lib = export_lib.clone();
+                    tauri::async_runtime::spawn(async move {
+                        if let Err(e) = lib.export().await {
+                            tracing::warn!(error = %e, "library export failed");
+                        }
+                    });
                 }
             });
             tauri::async_runtime::spawn(subkill::worker(subkill_rt.clone(), listener));
@@ -115,6 +166,8 @@ pub fn run() -> anyhow::Result<()> {
                 http: importer::http_client()?,
                 import: std::sync::Mutex::new(None),
                 subkill: subkill_rt,
+                library,
+                watcher: std::sync::Mutex::new(watcher),
             });
             Ok(())
         })
@@ -136,6 +189,13 @@ pub fn run() -> anyhow::Result<()> {
             commands::subkill_jobs,
             commands::subkill_savings,
             commands::subkill_scripts,
+            commands::library_info,
+            commands::library_move,
+            commands::library_export,
+            commands::notes_list,
+            commands::notes_read,
+            commands::notes_write,
+            commands::notes_delete,
         ])
         .run(tauri::generate_context!())?;
     Ok(())

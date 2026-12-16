@@ -19,22 +19,30 @@ pub async fn truth_domains(state: State<'_, AppState>) -> AppResult<Vec<TrustedD
 
 #[tauri::command]
 pub async fn truth_add_domain(state: State<'_, AppState>, domain: String, weight: Option<f64>) -> AppResult<TrustedDomain> {
-    truth_lens::add_domain(&state.db, &domain, DomainSource::User, weight).await
+    let out = truth_lens::add_domain(&state.db, &domain, DomainSource::User, weight).await?;
+    state.persist();
+    Ok(out)
 }
 
 #[tauri::command]
 pub async fn truth_set_blocked(state: State<'_, AppState>, id: i64, blocked: bool) -> AppResult<TrustedDomain> {
-    truth_lens::set_blocked(&state.db, id, blocked).await
+    let out = truth_lens::set_blocked(&state.db, id, blocked).await?;
+    state.persist();
+    Ok(out)
 }
 
 #[tauri::command]
 pub async fn truth_set_weight(state: State<'_, AppState>, id: i64, weight: f64) -> AppResult<TrustedDomain> {
-    truth_lens::set_weight(&state.db, id, weight).await
+    let out = truth_lens::set_weight(&state.db, id, weight).await?;
+    state.persist();
+    Ok(out)
 }
 
 #[tauri::command]
 pub async fn truth_remove_domain(state: State<'_, AppState>, id: i64) -> AppResult<()> {
-    truth_lens::remove_domain(&state.db, id).await
+    truth_lens::remove_domain(&state.db, id).await?;
+    state.persist();
+    Ok(())
 }
 
 /// Where the extension bridge stands, for the settings footer.
@@ -108,12 +116,16 @@ pub async fn subkill_list(state: State<'_, AppState>) -> AppResult<Vec<Subscript
 
 #[tauri::command]
 pub async fn subkill_add(state: State<'_, AppState>, sub: NewSubscription) -> AppResult<Subscription> {
-    subkill::add_subscription(&state.db, state.subkill.creds.as_ref(), sub).await
+    let out = subkill::add_subscription(&state.db, state.subkill.creds.as_ref(), sub).await?;
+    state.persist();
+    Ok(out)
 }
 
 #[tauri::command]
 pub async fn subkill_delete(state: State<'_, AppState>, id: String) -> AppResult<()> {
-    subkill::delete_subscription(&state.subkill, &id).await
+    subkill::delete_subscription(&state.subkill, &id).await?;
+    state.persist();
+    Ok(())
 }
 
 /// Explicit user action only. `dry_run` finds the cancel button without clicking it;
@@ -125,7 +137,9 @@ pub async fn subkill_cancel(state: State<'_, AppState>, id: String, dry_run: boo
 
 #[tauri::command]
 pub async fn subkill_resolve(state: State<'_, AppState>, job_id: i64, cancelled_by_hand: bool) -> AppResult<CancellationJob> {
-    subkill::resolve_job(&state.db, job_id, cancelled_by_hand).await
+    let out = subkill::resolve_job(&state.db, job_id, cancelled_by_hand).await?;
+    state.persist();
+    Ok(out)
 }
 
 #[tauri::command]
@@ -149,4 +163,86 @@ pub async fn subkill_savings(state: State<'_, AppState>) -> AppResult<Savings> {
 #[tauri::command]
 pub fn subkill_scripts() -> Vec<(&'static str, &'static str)> {
     vec![("generic", "Generic (auto-detect)"), ("nyt", "The New York Times")]
+}
+
+// ---------------------------------------------------------------------------
+// Local-first library (F-03) and notes
+// ---------------------------------------------------------------------------
+
+pub const LIBRARY_EVENT: &str = "library-changed";
+
+use crate::sync;
+
+#[derive(serde::Serialize)]
+pub struct LibraryInfo {
+    pub dir: String,
+    pub watching: bool,
+    /// Heuristic hint for the UI: is the folder inside a known sync client?
+    pub synced_by: Option<&'static str>,
+}
+
+fn synced_by(dir: &std::path::Path) -> Option<&'static str> {
+    let s = dir.to_string_lossy().to_ascii_lowercase();
+    if s.contains("mobile documents") || s.contains("icloud") {
+        Some("iCloud Drive")
+    } else if s.contains("dropbox") {
+        Some("Dropbox")
+    } else if s.contains("onedrive") {
+        Some("OneDrive")
+    } else if s.contains("google drive") || s.contains("googledrive") {
+        Some("Google Drive")
+    } else {
+        None
+    }
+}
+
+#[tauri::command]
+pub fn library_info(state: State<'_, AppState>) -> LibraryInfo {
+    let dir = state.library.dir();
+    let watching = state.watcher.lock().map(|w| w.is_some()).unwrap_or(false);
+    LibraryInfo { synced_by: synced_by(&dir), dir: dir.display().to_string(), watching }
+}
+
+/// Moves the library into `dir` (chosen with the native folder picker).
+#[tauri::command]
+pub async fn library_move(app: tauri::AppHandle, state: State<'_, AppState>, dir: String) -> AppResult<LibraryInfo> {
+    let path = std::path::PathBuf::from(&dir);
+    // Keep the folder tidy: a "Sovereign" subfolder unless the user picked one.
+    let path = if path.file_name().is_some_and(|n| n == "Sovereign") { path } else { path.join("Sovereign") };
+    {
+        let mut w = state.watcher.lock().map_err(|_| AppError::Invalid("watcher lock poisoned".into()))?;
+        *w = None; // stop watching the old folder first
+    }
+    state.library.move_to(path).await?;
+    let watcher = crate::start_watcher(&app, &state.library);
+    {
+        let mut w = state.watcher.lock().map_err(|_| AppError::Invalid("watcher lock poisoned".into()))?;
+        *w = watcher;
+    }
+    Ok(library_info(state))
+}
+
+#[tauri::command]
+pub async fn library_export(state: State<'_, AppState>) -> AppResult<()> {
+    state.library.export().await
+}
+
+#[tauri::command]
+pub fn notes_list(state: State<'_, AppState>) -> AppResult<Vec<sync::NoteMeta>> {
+    sync::list_notes(&state.library.notes_dir())
+}
+
+#[tauri::command]
+pub fn notes_read(state: State<'_, AppState>, name: String) -> AppResult<String> {
+    sync::read_note(&state.library.notes_dir(), &name)
+}
+
+#[tauri::command]
+pub fn notes_write(state: State<'_, AppState>, name: String, body: String) -> AppResult<sync::NoteMeta> {
+    sync::write_note(&state.library.notes_dir(), &name, &body)
+}
+
+#[tauri::command]
+pub fn notes_delete(state: State<'_, AppState>, name: String) -> AppResult<()> {
+    sync::delete_note(&state.library.notes_dir(), &name)
 }

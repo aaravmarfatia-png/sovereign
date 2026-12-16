@@ -8,6 +8,7 @@ import {
   parseMoney,
   subkillApi,
   SUBKILL_EVENT,
+  LIBRARY_EVENT,
   type BillingCycle,
   type CancellationJob,
   type Savings,
@@ -59,7 +60,11 @@ export function SubKill() {
       setSubs((xs) => xs.map((x) => (x.id === job.subscription_id ? { ...x, last_job: job } : x)))
       if (job.status === "succeeded" || job.status === "failed" || job.status === "needs_user") void reload()
     })
-    return () => void un.then((f) => f())
+    const unLib = listen(LIBRARY_EVENT, () => void reload())
+    return () => {
+      void un.then((f) => f())
+      void unLib.then((f) => f())
+    }
   }, [reload])
 
   useEffect(() => {

@@ -1,1 +1,1 @@
-{"root":["./src/main.tsx","./src/lib/ipc.ts","./src/lib/truthstore.ts","./src/views/importtab.tsx","./src/views/truthlens.tsx","./vite.config.ts"],"version":"5.9.3"}
+{"root":["./src/main.tsx","./src/lib/ipc.ts","./src/lib/truthstore.ts","./src/views/importtab.tsx","./src/views/notes.tsx","./src/views/settings.tsx","./src/views/subkill.tsx","./src/views/truthlens.tsx","./vite.config.ts"],"version":"5.9.3"}

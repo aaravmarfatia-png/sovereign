@@ -2,6 +2,8 @@ import { StrictMode, useEffect, useState, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 
 import "./index.css"
+import { Notes } from "./views/Notes"
+import { Settings } from "./views/Settings"
 import { SubKill } from "./views/SubKill"
 import { TruthLens } from "./views/TruthLens"
 
@@ -10,6 +12,8 @@ type Pillar = { id: string; label: string; view: () => ReactNode }
 const PILLARS: Pillar[] = [
   { id: "truth", label: "Truth Lens", view: () => <TruthLens /> },
   { id: "subkill", label: "SubKill", view: () => <SubKill /> },
+  { id: "notes", label: "Notes", view: () => <Notes /> },
+  { id: "settings", label: "Settings", view: () => <Settings /> },
 ]
 
 function App() {

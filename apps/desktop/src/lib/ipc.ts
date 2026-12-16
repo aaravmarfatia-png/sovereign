@@ -160,3 +160,22 @@ export function parseMoney(s: string): number | null | undefined {
   const [w, f = ""] = t.split(".")
   return Number(w) * 100 + Number(f.padEnd(2, "0"))
 }
+
+// ---------------------------------------------------------------------------
+// Library (F-03) and notes
+// ---------------------------------------------------------------------------
+
+export const LIBRARY_EVENT = "library-changed"
+export type LibraryChange = { files: string[]; notes: boolean }
+export type LibraryInfo = { dir: string; watching: boolean; synced_by: string | null }
+export type NoteMeta = { name: string; modified: string | null; bytes: number }
+
+export const libraryApi = {
+  info: () => invoke<LibraryInfo>("library_info"),
+  move: (dir: string) => invoke<LibraryInfo>("library_move", { dir }),
+  exportNow: () => invoke<void>("library_export"),
+  notes: () => invoke<NoteMeta[]>("notes_list"),
+  read: (name: string) => invoke<string>("notes_read", { name }),
+  write: (name: string, body: string) => invoke<NoteMeta>("notes_write", { name, body }),
+  remove: (name: string) => invoke<void>("notes_delete", { name }),
+}
