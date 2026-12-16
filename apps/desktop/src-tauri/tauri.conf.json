@@ -30,8 +30,7 @@
     "active": true,
     "targets": "all",
     "externalBin": [
-      "binaries/subkill-runner",
-      "binaries/sovereign-host"
+      "binaries/subkill-runner"
     ],
     "icon": [
       "icons/32x32.png",

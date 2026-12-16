@@ -88,8 +88,8 @@ fn sidecar_path(name: &str) -> std::io::Result<std::path::PathBuf> {
     Ok(std::env::current_exe()?.with_file_name(file))
 }
 
-/// Registers the native host next to our own executable (Tauri copies
-/// externalBin sidecars there in both dev and bundled builds). Failure is
+/// Registers the native host next to our own executable (cargo builds the
+/// sovereign-host bin there in dev, and the bundler ships every bin of the crate). Failure is
 /// logged, not fatal: the app works without the extension.
 fn register_native_host() -> BridgeStatus {
     let name = if cfg!(windows) { "sovereign-host.exe" } else { "sovereign-host" };
