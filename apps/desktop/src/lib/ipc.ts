@@ -222,3 +222,19 @@ export const vaultApi = {
 }
 
 export const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p
+
+// ---------------------------------------------------------------------------
+// License
+// ---------------------------------------------------------------------------
+
+export type License = { v: number; product: string; id: string; name: string; order: string | null; issued: string }
+export type LicenseStatus =
+  | { state: "licensed"; license: License }
+  | { state: "evaluation"; days_left: number }
+  | { state: "expired" }
+
+export const licenseApi = {
+  status: () => invoke<LicenseStatus>("license_status"),
+  activate: (key: string) => invoke<License>("license_activate", { key }),
+  remove: () => invoke<void>("license_remove"),
+}

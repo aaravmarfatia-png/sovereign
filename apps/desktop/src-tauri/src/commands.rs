@@ -132,6 +132,11 @@ pub async fn subkill_delete(state: State<'_, AppState>, id: String) -> AppResult
 /// `headed` shows the browser so the user can solve CAPTCHA/2FA.
 #[tauri::command]
 pub async fn subkill_cancel(state: State<'_, AppState>, id: String, dry_run: bool, headed: bool) -> AppResult<CancellationJob> {
+    if !dry_run && !crate::license::allows(&state.db, crate::license::Feature::SubKillLiveCancel).await? {
+        return Err(AppError::Invalid(
+            "the 14-day evaluation is over: dry runs still work; add a license in Settings for live cancellations".into(),
+        ));
+    }
     subkill::enqueue(&state.subkill, &id, dry_run, headed).await
 }
 
@@ -308,4 +313,29 @@ pub async fn vault_reveal(state: State<'_, AppState>, id: i64) -> AppResult<()> 
 #[tauri::command]
 pub async fn vault_rescan(state: State<'_, AppState>) -> AppResult<usize> {
     state.vault.rescan().await
+}
+
+// ---------------------------------------------------------------------------
+// License (offline Ed25519 keys)
+// ---------------------------------------------------------------------------
+
+use crate::license::{self, License, LicenseStatus};
+
+#[tauri::command]
+pub async fn license_status(state: State<'_, AppState>) -> AppResult<LicenseStatus> {
+    license::status(&state.db, chrono::Utc::now()).await
+}
+
+#[tauri::command]
+pub async fn license_activate(state: State<'_, AppState>, key: String) -> AppResult<License> {
+    let lic = license::activate(&state.db, &key).await?;
+    state.persist();
+    Ok(lic)
+}
+
+#[tauri::command]
+pub async fn license_remove(state: State<'_, AppState>) -> AppResult<()> {
+    license::remove(&state.db).await?;
+    state.persist();
+    Ok(())
 }

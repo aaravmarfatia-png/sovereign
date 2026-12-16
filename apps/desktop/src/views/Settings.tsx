@@ -1,7 +1,7 @@
 import { open } from "@tauri-apps/plugin-dialog"
 import { useEffect, useState, type ReactNode } from "react"
 
-import { errorMessage, libraryApi, type LibraryInfo } from "@/lib/ipc"
+import { errorMessage, libraryApi, licenseApi, type LibraryInfo, type LicenseStatus } from "@/lib/ipc"
 
 const btn = "border border-neutral-700 px-2 hover:border-neutral-400"
 
@@ -58,7 +58,63 @@ export function Settings({ extra }: { extra?: ReactNode }) {
         </button>
         <p className="mt-1 text-neutral-600">If the folder already has a Sovereign library (from another computer), it is loaded; otherwise this computer's data is written there.</p>
       </Section>
+      <LicenseSection />
+      <Section title="Focus Shield">
+        <p className="text-neutral-400">
+          Focus Shield runs inside the Sovereign browser extension so it can block requests before they load. Open the extension's
+          popup and choose settings to set your focus hours and blocked sites. Its settings stay in that browser profile.
+        </p>
+      </Section>
+      <Section title="Privacy">
+        <p className="text-neutral-400">
+          Sovereign sends no telemetry. The only network traffic is what you start: SubKill's browser visiting your subscription
+          site, and the Hacker News / Stack Exchange imports. Passwords live in your OS keychain.
+        </p>
+      </Section>
       {extra}
     </div>
+  )
+}
+
+function LicenseSection() {
+  const [st, setSt] = useState<LicenseStatus | null>(null)
+  const [key, setKey] = useState("")
+  const [msg, setMsg] = useState<string | null>(null)
+  useEffect(() => {
+    licenseApi.status().then(setSt, (e) => setMsg(errorMessage(e)))
+  }, [])
+  const activate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await licenseApi.activate(key)
+      setKey("")
+      setSt(await licenseApi.status())
+      setMsg("thank you, license activated")
+    } catch (err) {
+      setMsg(errorMessage(err))
+    }
+  }
+  return (
+    <Section title="License">
+      {st?.state === "licensed" && (
+        <p className="text-green-500">
+          Licensed to {st.license.name} · issued {st.license.issued}{" "}
+          <button className="ml-2 text-neutral-500 underline" onClick={() => void licenseApi.remove().then(licenseApi.status).then(setSt)}>remove</button>
+        </p>
+      )}
+      {st?.state === "evaluation" && <p>Evaluation: {st.days_left} day(s) left. Everything works.</p>}
+      {st?.state === "expired" && (
+        <p className="text-orange-400">Evaluation over. Everything still works except live SubKill cancellations; dry runs still work.</p>
+      )}
+      {st?.state !== "licensed" && (
+        <form onSubmit={activate} className="mt-1 flex gap-2">
+          <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="paste your SOV1-… key"
+            className="w-full border border-neutral-700 bg-neutral-900 px-2 py-0.5 outline-none focus:border-neutral-400" />
+          <button className={btn}>activate</button>
+        </form>
+      )}
+      <p className="mt-1 text-neutral-600">$50 once. Keys are checked on this computer; nothing is sent anywhere.</p>
+      {msg && <p className="text-neutral-400">{msg}</p>}
+    </Section>
   )
 }

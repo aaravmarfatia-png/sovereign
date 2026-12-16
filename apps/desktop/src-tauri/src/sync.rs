@@ -30,7 +30,7 @@ use crate::models::{BillingCycle, DomainSource, SubscriptionStatus};
 
 pub const SETTING_LIBRARY_DIR: &str = "library_dir";
 /// Settings that describe this device, not the user: never written to settings.json.
-const DEVICE_LOCAL_SETTINGS: &[&str] = &[SETTING_LIBRARY_DIR, BASE_DOMAINS, BASE_SUBS];
+const DEVICE_LOCAL_SETTINGS: &[&str] = &[SETTING_LIBRARY_DIR, BASE_DOMAINS, BASE_SUBS, crate::license::SETTING_EVAL_START];
 /// Three-way merge base: the keys present in the file the last time this device
 /// synced. Only keys in the base but missing from the file were deleted
 /// elsewhere; keys in neither were added locally (e.g. by the native host) and are kept.

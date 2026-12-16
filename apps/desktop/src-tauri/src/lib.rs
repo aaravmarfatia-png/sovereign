@@ -7,6 +7,7 @@ pub mod db;
 pub mod error;
 pub mod extract;
 pub mod importer;
+pub mod license;
 pub mod models;
 pub mod native_host;
 pub mod subkill;
@@ -228,6 +229,9 @@ pub fn run() -> anyhow::Result<()> {
             commands::vault_forget,
             commands::vault_reveal,
             commands::vault_rescan,
+            commands::license_status,
+            commands::license_activate,
+            commands::license_remove,
         ])
         .run(tauri::generate_context!())?;
     Ok(())
