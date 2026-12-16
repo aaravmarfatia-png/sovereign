@@ -69,3 +69,94 @@ export function snippetParts(snippet: string): Array<[string, boolean]> {
 
 export const isTypingTarget = (t: EventTarget | null) =>
   t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLElement && t.isContentEditable)
+
+// ---------------------------------------------------------------------------
+// SubKill (mirrors models.rs / commands.rs)
+// ---------------------------------------------------------------------------
+
+export type BillingCycle = "weekly" | "monthly" | "quarterly" | "yearly" | "unknown"
+export type SubscriptionStatus = "active" | "cancel_pending" | "cancelled" | "error"
+export type JobStatus = "queued" | "running" | "needs_user" | "succeeded" | "failed"
+export type CancellationJob = {
+  id: number
+  subscription_id: string
+  status: JobStatus
+  attempt: number
+  current_step: string | null
+  last_error: string | null
+  evidence_path: string | null
+  queued_at: string
+  started_at: string | null
+  finished_at: string | null
+  dry_run: boolean
+  headed: boolean
+  detail: string | null
+}
+export type Subscription = {
+  id: string
+  service_name: string
+  login_url: string
+  billing_url: string | null
+  username_hint: string | null
+  amount_minor: number | null
+  currency: string
+  billing_cycle: BillingCycle
+  next_renewal: string | null
+  script_id: string
+  status: SubscriptionStatus
+  created_at: string
+  updated_at: string
+}
+export type SubscriptionView = Subscription & { last_job: CancellationJob | null }
+export type NewSubscription = {
+  service_name: string
+  login_url: string
+  billing_url: string | null
+  username: string
+  password: string
+  amount_minor: number | null
+  currency: string | null
+  billing_cycle: BillingCycle | null
+  next_renewal: string | null
+  script_id: string | null
+}
+export type LedgerEntry = {
+  id: number
+  subscription_id: string | null
+  job_id: number | null
+  service_name: string
+  amount_minor: number
+  currency: string
+  cycles_per_year: number
+  saved_minor: number
+  created_at: string
+}
+export type Savings = { totals: { currency: string; saved_minor: number; cancellations: number }[]; entries: LedgerEntry[] }
+
+export const SUBKILL_EVENT = "subkill-job"
+
+export const subkillApi = {
+  list: () => invoke<SubscriptionView[]>("subkill_list"),
+  add: (sub: NewSubscription) => invoke<Subscription>("subkill_add", { sub }),
+  remove: (id: string) => invoke<void>("subkill_delete", { id }),
+  cancel: (id: string, dryRun: boolean, headed: boolean) =>
+    invoke<CancellationJob>("subkill_cancel", { id, dryRun, headed }),
+  resolve: (jobId: number, cancelledByHand: boolean) =>
+    invoke<CancellationJob>("subkill_resolve", { jobId, cancelledByHand }),
+  jobs: (id: string) => invoke<CancellationJob[]>("subkill_jobs", { id }),
+  savings: () => invoke<Savings>("subkill_savings"),
+  scripts: () => invoke<Array<[string, string]>>("subkill_scripts"),
+}
+
+/** Minor units -> "USD 12.99". Amounts are never converted between currencies. */
+export const money = (minor: number | null, currency: string) =>
+  minor === null ? "" : `${currency} ${(minor / 100).toFixed(2)}`
+
+/** "12.99" -> 1299; empty -> null; garbage -> undefined. */
+export function parseMoney(s: string): number | null | undefined {
+  const t = s.trim()
+  if (!t) return null
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return undefined
+  const [w, f = ""] = t.split(".")
+  return Number(w) * 100 + Number(f.padEnd(2, "0"))
+}
