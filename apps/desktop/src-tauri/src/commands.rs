@@ -62,12 +62,13 @@ pub const IMPORT_EVENT: &str = "truth-import";
 
 /// Starts a background import; progress arrives as `truth-import` events.
 #[tauri::command]
-pub fn truth_import_start(
+pub async fn truth_import_start(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     spec: crate::importer::ImportSpec,
 ) -> AppResult<()> {
     use tauri::{Emitter, Manager};
+    crate::license::require(&state.db, crate::license::Feature::TruthImport).await?;
 
     let token = tokio_util::sync::CancellationToken::new();
     {
@@ -132,10 +133,8 @@ pub async fn subkill_delete(state: State<'_, AppState>, id: String) -> AppResult
 /// `headed` shows the browser so the user can solve CAPTCHA/2FA.
 #[tauri::command]
 pub async fn subkill_cancel(state: State<'_, AppState>, id: String, dry_run: bool, headed: bool) -> AppResult<CancellationJob> {
-    if !dry_run && !crate::license::allows(&state.db, crate::license::Feature::SubKillLiveCancel).await? {
-        return Err(AppError::Invalid(
-            "the 14-day evaluation is over: dry runs still work; add a license in Settings for live cancellations".into(),
-        ));
+    if !dry_run {
+        crate::license::require(&state.db, crate::license::Feature::SubKillLiveCancel).await?;
     }
     subkill::enqueue(&state.subkill, &id, dry_run, headed).await
 }
@@ -223,6 +222,7 @@ pub fn library_info(state: State<'_, AppState>) -> LibraryInfo {
 /// Moves the library into `dir` (chosen with the native folder picker).
 #[tauri::command]
 pub async fn library_move(app: tauri::AppHandle, state: State<'_, AppState>, dir: String) -> AppResult<LibraryInfo> {
+    crate::license::require(&state.db, crate::license::Feature::LibrarySync).await?;
     let path = std::path::PathBuf::from(&dir);
     // Keep the folder tidy: a "Sovereign" subfolder unless the user picked one.
     let path = if path.file_name().is_some_and(|n| n == "Sovereign") { path } else { path.join("Sovereign") };
@@ -293,7 +293,8 @@ pub async fn vault_text(state: State<'_, AppState>, id: i64) -> AppResult<String
 
 /// Paths come from the window's native drag-drop event. Files are copied; originals stay put.
 #[tauri::command]
-pub fn vault_ingest(state: State<'_, AppState>, paths: Vec<String>) -> AppResult<usize> {
+pub async fn vault_ingest(state: State<'_, AppState>, paths: Vec<String>) -> AppResult<usize> {
+    crate::license::require(&state.db, crate::license::Feature::VaultAutoFile).await?;
     if paths.len() > 1000 {
         return Err(AppError::Invalid("drop at most 1000 files at once".into()));
     }

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Issues one license key after a sale (from the payment processor's order).
 //
-//   node tools/license/issue.mjs --name "Ada Lovelace" [--order LS-12345] [--key ~/.sovereign-license/private.pem]
+//   node tools/license/issue.mjs --name "Ada Lovelace" --tier starter|plus|pro [--order LS-12345] [--key ~/.sovereign-license/private.pem]
+//
+// Tiers: starter ($20) library sync + imports · plus ($40) + Life Vault auto-filing · pro ($50) everything
 //
 // Key format: SOV1-<base64url(JSON payload)>.<base64url(Ed25519 signature over the payload text)>
 // The app verifies it offline with the embedded public key. No license server.
@@ -17,7 +19,12 @@ const opt = (name) => {
 }
 const name = opt("name")
 if (!name || name.length > 120) {
-  console.error('usage: issue.mjs --name "Buyer Name" [--order ID] [--key path]')
+  console.error('usage: issue.mjs --name "Buyer Name" --tier starter|plus|pro [--order ID] [--key path]')
+  process.exit(2)
+}
+const tier = opt("tier")
+if (!["starter", "plus", "pro"].includes(tier)) {
+  console.error("--tier must be starter, plus or pro")
   process.exit(2)
 }
 const keyPath = (opt("key") ?? join(homedir(), ".sovereign-license", "private.pem")).replace(/^~/, homedir())
@@ -25,6 +32,7 @@ const key = createPrivateKey(readFileSync(keyPath))
 const payload = {
   v: 1,
   product: "sovereign-v1",
+  tier,
   id: randomUUID(),
   name,
   order: opt("order") ?? null,

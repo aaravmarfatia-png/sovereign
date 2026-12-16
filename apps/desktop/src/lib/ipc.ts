@@ -230,7 +230,13 @@ export const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p
 // License
 // ---------------------------------------------------------------------------
 
-export type License = { v: number; product: string; id: string; name: string; order: string | null; issued: string }
+export type Tier = "starter" | "plus" | "pro"
+export const TIERS: Array<{ id: Tier; name: string; price: string; adds: string }> = [
+  { id: "starter", name: "Starter", price: "$20", adds: "sync your library through iCloud/Dropbox, Truth Lens bulk imports" },
+  { id: "plus", name: "Plus", price: "$40", adds: "everything in Starter + Life Vault auto-filing" },
+  { id: "pro", name: "Pro", price: "$50", adds: "everything + live SubKill cancellations" },
+]
+export type License = { tier: Tier; v: number; product: string; id: string; name: string; order: string | null; issued: string }
 export type LicenseStatus =
   | { state: "licensed"; license: License }
   | { state: "evaluation"; days_left: number }

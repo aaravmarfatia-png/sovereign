@@ -3,6 +3,7 @@
 name: ci
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -51,4 +52,4 @@ jobs:
       - name: Focus Shield end-to-end (real Chromium + built extension)
         run: xvfb-run -a pnpm --filter @sovereign/extension test:e2e
       - name: SubKill runner end-to-end (uses the runner image's Google Chrome)
-        run: pnpm --filter @sovereign/subkill-runner test
+        run: pnpm --filter @sovereign/subkill-runner build:sidecar && pnpm --filter @sovereign/subkill-runner test

@@ -98,3 +98,19 @@ Already built and tested in this repo. Extend, don't replace:
 - **F-02 SubKill: runner done, app integration not.** `services/subkill-runner` (Playwright, generic login → billing → cancel flow with allow/deny lists, 7 passing e2e tests against `test/fixture-portal.mjs`). Remaining: Rust job queue + sidecar spawning (`subkill.rs`), Tauri commands, SubKill UI, money-saved ledger, per-site script registry (first: New York Times), release packaging of the sidecar (official Node binary + resources).
 - **F-03, F-04, F-05: not started.**
 - Coding standards: no `unwrap()` in production Rust, no external LLM APIs, minimalist keyboard-driven UI, no animations.
+
+---
+
+## Addendum B: Pricing tiers (December 16, 2026)
+
+Replaces the single $50 price in §8 and A.1. All one-time, offline Ed25519 keys carry a `tier`:
+
+| Tier | Price | Unlocks |
+|---|---|---|
+| Starter | $20 | library sync folder (F-03 move to iCloud/Dropbox), Truth Lens bulk import |
+| Plus | $40 | + Life Vault auto-filing (F-05 drop/inbox ingest) |
+| Pro | $50 | + live SubKill cancellations (F-02). Keys issued before tiers count as Pro. |
+
+14-day evaluation unlocks everything. Afterwards, free: Truth Lens search, notes, Focus Shield
+(runs in the extension and cannot be gated), SubKill dry runs, browsing filed documents.
+Policy lives in `license.rs` (`Feature::min_tier`).

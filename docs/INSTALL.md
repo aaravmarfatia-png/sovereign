@@ -1,8 +1,14 @@
 # Installing Sovereign
 
 Sovereign is two parts: the desktop app and the browser extension. Both are free
-to download; a $50 license unlocks live SubKill cancellations after the 14-day
-evaluation.
+to download, with a 14-day evaluation that has everything switched on. After that,
+search, notes, Focus Shield and SubKill dry runs stay free, and a one-time license adds:
+
+| Tier | Price | Adds |
+|---|---|---|
+| Starter | $20 | library sync through iCloud/Dropbox, Truth Lens bulk imports |
+| Plus | $40 | everything in Starter + Life Vault auto-filing |
+| Pro | $50 | everything + live SubKill cancellations |
 
 ## Desktop app
 

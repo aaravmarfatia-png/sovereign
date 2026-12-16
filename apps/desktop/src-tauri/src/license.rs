@@ -2,9 +2,14 @@
 //! issued by `tools/license/issue.mjs`. Only the public key ships in the app,
 //! so there is no license server and nothing to phone home to.
 //!
-//! Policy (one place, `allows`): everything works during a 14-day evaluation
-//! and forever with a license. After the evaluation, unlicensed copies keep
-//! every read-only and local feature but SubKill only does dry runs.
+//! Tiers (one-time prices): Starter $20, Plus $40, Pro $50. Policy lives in one
+//! place, `Feature::min_tier` + `allows`:
+//!   * evaluation (14 days): everything
+//!   * Starter: library sync folder, Truth Lens bulk import
+//!   * Plus:    + Life Vault auto-filing
+//!   * Pro:     + live SubKill cancellations (everything)
+//!   * unlicensed after the evaluation: search, notes, Focus Shield, SubKill dry runs,
+//!     browsing already-filed vault documents.
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, NaiveDate, Utc};
@@ -22,8 +27,20 @@ pub const EVAL_DAYS: i64 = 14;
 pub const SETTING_LICENSE: &str = "license.key"; // synced: a license follows the user to their other computers
 pub const SETTING_EVAL_START: &str = "license.eval_started"; // device-local
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Tier {
+    Starter,
+    Plus,
+    /// Keys issued before tiers existed carry no tier and were sold as the full bundle.
+    #[default]
+    Pro,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct License {
+    #[serde(default)]
+    pub tier: Tier,
     pub v: u32,
     pub product: String,
     pub id: String,
@@ -42,9 +59,42 @@ pub enum LicenseStatus {
 }
 
 /// Things the policy can gate.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Feature {
+    LibrarySync,
+    TruthImport,
+    VaultAutoFile,
     SubKillLiveCancel,
+}
+
+impl Feature {
+    pub fn min_tier(self) -> Tier {
+        match self {
+            Self::LibrarySync | Self::TruthImport => Tier::Starter,
+            Self::VaultAutoFile => Tier::Plus,
+            Self::SubKillLiveCancel => Tier::Pro,
+        }
+    }
+
+    /// For error messages.
+    pub fn upgrade_hint(self) -> String {
+        let (what, tier) = match self {
+            Self::LibrarySync => ("syncing your library folder", "Starter ($20)"),
+            Self::TruthImport => ("bulk imports", "Starter ($20)"),
+            Self::VaultAutoFile => ("Life Vault auto-filing", "Plus ($40)"),
+            Self::SubKillLiveCancel => ("live cancellations (dry runs still work)", "Pro ($50)"),
+        };
+        format!("{what} needs a {tier} license or higher; add one in Settings")
+    }
+}
+
+/// Pure policy, testable without a database.
+pub fn permits(status: &LicenseStatus, feature: Feature) -> bool {
+    match status {
+        LicenseStatus::Evaluation { .. } => true,
+        LicenseStatus::Licensed { license } => license.tier >= feature.min_tier(),
+        LicenseStatus::Expired => false,
+    }
 }
 
 fn public_key() -> AppResult<VerifyingKey> {
@@ -91,12 +141,13 @@ pub async fn status(pool: &SqlitePool, now: DateTime<Utc>) -> AppResult<LicenseS
     Ok(if used < EVAL_DAYS { LicenseStatus::Evaluation { days_left: EVAL_DAYS - used } } else { LicenseStatus::Expired })
 }
 
-/// The whole licensing policy.
 pub async fn allows(pool: &SqlitePool, feature: Feature) -> AppResult<bool> {
-    let st = status(pool, Utc::now()).await?;
-    Ok(match feature {
-        Feature::SubKillLiveCancel => !matches!(st, LicenseStatus::Expired),
-    })
+    Ok(permits(&status(pool, Utc::now()).await?, feature))
+}
+
+/// `Err` with an upgrade hint when the feature isn't covered.
+pub async fn require(pool: &SqlitePool, feature: Feature) -> AppResult<()> {
+    if allows(pool, feature).await? { Ok(()) } else { Err(AppError::Invalid(feature.upgrade_hint())) }
 }
 
 pub async fn activate(pool: &SqlitePool, text: &str) -> AppResult<License> {
@@ -163,6 +214,29 @@ mod tests {
         let key = std::env::var("SOV_TEST_LICENSE")?;
         let lic = verify(&key)?;
         assert_eq!(lic.product, "sovereign-v1");
+        Ok(())
+    }
+
+    #[test]
+    fn tiers_unlock_in_order_and_old_keys_are_pro() -> anyhow::Result<()> {
+        let sk = SigningKey::from_bytes(&[7u8; 32]);
+        let vk = sk.verifying_key();
+        assert_eq!(verify_with(&vk, &issue(&sk, &payload()))?.tier, Tier::Pro, "pre-tier keys stay full");
+        let lic = |tier: &str| -> anyhow::Result<LicenseStatus> {
+            let mut p = payload();
+            p["tier"] = tier.into();
+            Ok(LicenseStatus::Licensed { license: verify_with(&vk, &issue(&sk, &p))? })
+        };
+        let all = [Feature::LibrarySync, Feature::TruthImport, Feature::VaultAutoFile, Feature::SubKillLiveCancel];
+        let allowed = |st: &LicenseStatus| all.iter().filter(|f| permits(st, **f)).count();
+        assert_eq!(allowed(&lic("starter")?), 2);
+        assert_eq!(allowed(&lic("plus")?), 3);
+        assert_eq!(allowed(&lic("pro")?), 4);
+        assert_eq!(allowed(&LicenseStatus::Evaluation { days_left: 3 }), 4);
+        assert_eq!(allowed(&LicenseStatus::Expired), 0);
+        let mut p = payload();
+        p["tier"] = "platinum".into();
+        assert!(verify_with(&vk, &issue(&sk, &p)).is_err(), "unknown tier is rejected");
         Ok(())
     }
 

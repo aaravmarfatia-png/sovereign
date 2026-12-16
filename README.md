@@ -11,7 +11,7 @@ for users: [docs/INSTALL.md](docs/INSTALL.md).
 | F-03 Local-First Core | `src-tauri/src/sync.rs` | JSON/Markdown library folder, 3-way merge, watcher, notes |
 | F-04 Focus Shield | `apps/extension/lib/focus*.ts`, `tabs/blocked.tsx`, `options.tsx` | scheduled DNR blocking, 100-char typed unlock |
 | F-05 Life Vault | `src-tauri/src/vault.rs`, `extract.rs` | PDF text / Tesseract OCR, regex fields, auto-filing |
-| Licensing | `src-tauri/src/license.rs`, `tools/license/` | offline Ed25519 keys |
+| Licensing | `src-tauri/src/license.rs`, `tools/license/` | offline Ed25519 keys, tiers $20/$40/$50 |
 
 ## Develop
 
@@ -40,7 +40,7 @@ CI runs all of these: `.github/workflows/ci.yml`.
 
 ```sh
 node tools/license/keygen.mjs          # once; private key goes to ~/.sovereign-license (never commit it)
-node tools/license/issue.mjs --name "Buyer" --order LS-123   # per sale → SOV1-… key
+node tools/license/issue.mjs --name "Buyer" --tier plus --order LS-123   # per sale → SOV1-… key (starter|plus|pro)
 ```
 
 The public key is embedded in `license.rs`. Regenerating the keypair invalidates every key sold.

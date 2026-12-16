@@ -280,6 +280,11 @@ impl Vault {
         if !meta.is_file() || meta.len() > MAX_BYTES {
             return Err(AppError::Invalid(format!("{name}: not a file or larger than 50 MB")));
         }
+        if job.source == Source::Move && !crate::license::allows(&self.pool, crate::license::Feature::VaultAutoFile).await? {
+            // Unlicensed: leave inbox files exactly where the user put them.
+            tracing::info!(path = %path.display(), "vault auto-filing needs a Plus license; inbox file left in place");
+            return Ok(None);
+        }
         let bytes = tokio::fs::read(path).await?;
         let sha = sha256_hex(&bytes);
 

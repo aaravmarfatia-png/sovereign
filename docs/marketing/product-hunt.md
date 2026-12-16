@@ -7,7 +7,7 @@
 **Description (260):**
 One app, no account, no cloud. Cancel subscriptions through dark patterns, file
 bills automatically with on-device OCR, block feeds during focus hours, and see
-human-written results next to your searches. Your data stays in plain files. $50 once.
+human-written results next to your searches. Your data stays in plain files. From $20, once.
 
 **First comment (maker):**
 Hi PH! Sovereign started as a list of things the internet does to me every week:

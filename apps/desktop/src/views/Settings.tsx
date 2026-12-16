@@ -1,7 +1,7 @@
 import { open } from "@tauri-apps/plugin-dialog"
 import { useEffect, useState, type ReactNode } from "react"
 
-import { errorMessage, libraryApi, licenseApi, type LibraryInfo, type LicenseStatus } from "@/lib/ipc"
+import { errorMessage, libraryApi, licenseApi, TIERS, type LibraryInfo, type LicenseStatus } from "@/lib/ipc"
 
 const btn = "border border-neutral-700 px-2 hover:border-neutral-400"
 
@@ -98,22 +98,33 @@ function LicenseSection() {
     <Section title="License">
       {st?.state === "licensed" && (
         <p className="text-green-500">
-          Licensed to {st.license.name} · issued {st.license.issued}{" "}
+          {TIERS.find((t) => t.id === st.license.tier)?.name ?? st.license.tier} license · {st.license.name} · issued {st.license.issued}{" "}
           <button className="ml-2 text-neutral-500 underline" onClick={() => void licenseApi.remove().then(licenseApi.status).then(setSt)}>remove</button>
         </p>
       )}
       {st?.state === "evaluation" && <p>Evaluation: {st.days_left} day(s) left. Everything works.</p>}
       {st?.state === "expired" && (
-        <p className="text-orange-400">Evaluation over. Everything still works except live SubKill cancellations; dry runs still work.</p>
+        <p className="text-orange-400">
+          Evaluation over. Search, notes, Focus Shield, SubKill dry runs and your filed documents keep working.
+        </p>
       )}
-      {st?.state !== "licensed" && (
+      <table className="mt-1 text-neutral-400">
+        <tbody>
+          {TIERS.map((t) => (
+            <tr key={t.id} className={st?.state === "licensed" && st.license.tier === t.id ? "text-green-500" : ""}>
+              <td className="pr-3">{t.name}</td><td className="pr-3">{t.price} once</td><td>{t.adds}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {(st?.state !== "licensed" || st.license.tier !== "pro") && (
         <form onSubmit={activate} className="mt-1 flex gap-2">
           <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="paste your SOV1-… key"
             className="w-full border border-neutral-700 bg-neutral-900 px-2 py-0.5 outline-none focus:border-neutral-400" />
           <button className={btn}>activate</button>
         </form>
       )}
-      <p className="mt-1 text-neutral-600">$50 once. Keys are checked on this computer; nothing is sent anywhere.</p>
+      <p className="mt-1 text-neutral-600">One-time prices, no subscription. To upgrade, paste the new key. Keys are checked on this computer; nothing is sent anywhere.</p>
       {msg && <p className="text-neutral-400">{msg}</p>}
     </Section>
   )

@@ -32,7 +32,7 @@ That is Sovereign. Five tools, one app, no account:
   and Markdown in a folder you pick. Put it in iCloud Drive or Dropbox and it
   syncs. We run no servers, so there is nothing of yours on ours.
 
-No telemetry. No ads. No subscription: $50 once, and it should pay for itself
-the first time SubKill cancels something.
+No telemetry. No ads. No subscription: $20, $40 or $50 once, depending on what
+you need, and Pro should pay for itself the first time SubKill cancels something.
 
 The internet won't get better on its own. But your corner of it can.
