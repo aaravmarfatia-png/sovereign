@@ -39,6 +39,7 @@ export function SubKill() {
   const [sel, setSel] = useState(0)
   const [armed, setArmed] = useState<string | null>(null) // pending delete or real cancel, "del:<id>" | "run:<id>"
   const [adding, setAdding] = useState(false)
+  const [credsFor, setCredsFor] = useState<SubscriptionView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const body = useRef<HTMLTableSectionElement>(null)
 
@@ -84,7 +85,7 @@ export function SubKill() {
   )
 
   useEffect(() => {
-    if (adding) return
+    if (adding || credsFor) return
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
       const s = subs[sel]
@@ -95,6 +96,7 @@ export function SubKill() {
         case "j": case "ArrowDown": setSel((i) => clamp(i + 1, subs.length)); break
         case "k": case "ArrowUp": setSel((i) => clamp(i - 1, subs.length)); break
         case "a": setAdding(true); break
+        case "p": if (s) setCredsFor(s); break
         case "d": if (s) void act(() => subkillApi.cancel(s.id, true, false)); break
         case "h": if (s) void act(() => subkillApi.cancel(s.id, false, true)); break
         case "c":
@@ -116,16 +118,17 @@ export function SubKill() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [subs, sel, armed, adding, act])
+  }, [subs, sel, armed, adding, credsFor, act])
 
   const cur = subs[sel]
   return (
     <div className="flex h-full flex-col">
       <nav className="flex gap-4 border-b border-neutral-800 px-3 py-1.5 text-neutral-500">
         <span className="text-neutral-300">SubKill</span>
-        <span>a add · d dry-run · c c cancel · h headed (CAPTCHA/2FA) · y/n finished by hand · x x delete</span>
+        <span>a add · p password · d dry-run · c c cancel · h headed (CAPTCHA/2FA) · y/n finished by hand · x x delete</span>
         {error && <span className="ml-auto truncate text-red-400">{error}</span>}
       </nav>
+      {credsFor && <CredsForm sub={credsFor} onDone={(ok) => { setCredsFor(null); if (ok) void reload() }} onError={setError} />}
       {adding && <AddForm onDone={(ok) => { setAdding(false); if (ok) void reload() }} onError={setError} />}
       <div className="min-h-0 flex-1 overflow-auto p-3">
         <table className="w-full border-collapse">
@@ -231,6 +234,36 @@ function AddForm({ onDone, onError }: { onDone: (ok: boolean) => void; onError: 
       </select>
       <span />
       <span className="text-neutral-500">enter save · esc close · the password goes to your OS keychain, never to disk</span>
+    </form>
+  )
+}
+
+/** Re-enter the login on this computer (passwords never sync; each computer keeps its own keychain entry). */
+function CredsForm({ sub, onDone, onError }: { sub: SubscriptionView; onDone: (ok: boolean) => void; onError: (e: string) => void }) {
+  const [username, setUsername] = useState("")
+  const [password, setPassword] = useState("")
+  const [has, setHas] = useState<boolean | null>(null)
+  useEffect(() => {
+    subkillApi.hasCredentials(sub.id).then(setHas, () => setHas(null))
+  }, [sub.id])
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await subkillApi.setCredentials(sub.id, username, password)
+      setPassword("")
+      onDone(true)
+    } catch (err) {
+      onError(errorMessage(err))
+    }
+  }
+  return (
+    <form onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && onDone(false)} className="flex flex-wrap items-center gap-2 border-b border-neutral-800 p-3">
+      <span className="text-neutral-300">{sub.service_name}</span>
+      <span className="text-neutral-500">{has === false ? "no password on this computer yet" : has ? "replace saved login" : ""}</span>
+      <input autoFocus className={field} placeholder="username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" />
+      <input className={field} type="password" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" />
+      <button className="border border-neutral-700 px-2">save to keychain</button>
+      <span className="text-neutral-500">esc cancels</span>
     </form>
   )
 }

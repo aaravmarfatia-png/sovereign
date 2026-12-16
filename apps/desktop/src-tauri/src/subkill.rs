@@ -155,6 +155,37 @@ pub async fn add_subscription(
     get_subscription(pool, &id).await
 }
 
+/// Saves (or replaces) the login for a subscription in this computer's keychain.
+/// Needed on a second computer: subscriptions sync, passwords never do.
+pub async fn set_credentials(
+    pool: &SqlitePool,
+    creds: &dyn CredentialSource,
+    id: &str,
+    username: &str,
+    password: SecretString,
+) -> AppResult<Subscription> {
+    get_subscription(pool, id).await?; // must exist
+    let username = username.trim();
+    if username.is_empty() || password.expose_secret().is_empty() {
+        return Err(AppError::Invalid("username and password are required".into()));
+    }
+    creds.put(id, &Credential { username: username.to_owned(), password })?;
+    sqlx::query("UPDATE subscriptions SET username_hint = ?2, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?1")
+        .bind(id)
+        .bind(mask_username(username))
+        .execute(pool)
+        .await?;
+    get_subscription(pool, id).await
+}
+
+pub fn has_credentials(creds: &dyn CredentialSource, id: &str) -> AppResult<bool> {
+    match creds.get(id) {
+        Ok(_) => Ok(true),
+        Err(AppError::NotFound(_)) => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
 pub async fn get_subscription(pool: &SqlitePool, id: &str) -> AppResult<Subscription> {
     sqlx::query_as("SELECT * FROM subscriptions WHERE id = ?1")
         .bind(id)
@@ -614,6 +645,24 @@ mod tests {
             wake: Arc::new(Notify::new()),
         };
         Ok((rt, dir))
+    }
+
+    #[tokio::test]
+    async fn synced_subscription_gets_credentials_on_a_new_computer() -> anyhow::Result<()> {
+        let (rt, _d) = runtime(PathBuf::from("/nonexistent")).await?;
+        // Arrived via the library sync: a row, but nothing in this keychain.
+        let id = "6f1c0b2e-8a43-4c4b-9d55-1d3f6a2b7c90";
+        sqlx::query("INSERT INTO subscriptions (id, service_name, login_url) VALUES (?1, 'Gym', 'https://gym.example')")
+            .bind(id)
+            .execute(&rt.pool)
+            .await?;
+        assert!(!has_credentials(rt.creds.as_ref(), id)?);
+        assert!(set_credentials(&rt.pool, rt.creds.as_ref(), id, " ", secret("x")).await.is_err());
+        assert!(set_credentials(&rt.pool, rt.creds.as_ref(), "nope", "a", secret("x")).await.is_err());
+        let sub = set_credentials(&rt.pool, rt.creds.as_ref(), id, "me@gym.example", secret("pw")).await?;
+        assert_eq!(sub.username_hint.as_deref(), Some("m***@gym.example"));
+        assert!(has_credentials(rt.creds.as_ref(), id)?);
+        Ok(())
     }
 
     #[test]

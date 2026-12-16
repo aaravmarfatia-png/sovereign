@@ -220,6 +220,8 @@ pub fn run() -> anyhow::Result<()> {
             commands::subkill_jobs,
             commands::subkill_savings,
             commands::subkill_scripts,
+            commands::subkill_set_credentials,
+            commands::subkill_has_credentials,
             commands::library_info,
             commands::library_move,
             commands::library_export,

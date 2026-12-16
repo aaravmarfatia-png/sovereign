@@ -164,6 +164,18 @@ pub async fn subkill_savings(state: State<'_, AppState>) -> AppResult<Savings> {
     Ok(Savings { totals, entries })
 }
 
+#[tauri::command]
+pub async fn subkill_set_credentials(state: State<'_, AppState>, id: String, username: String, password: secrecy::SecretString) -> AppResult<Subscription> {
+    let out = subkill::set_credentials(&state.db, state.subkill.creds.as_ref(), &id, &username, password).await?;
+    state.persist();
+    Ok(out)
+}
+
+#[tauri::command]
+pub fn subkill_has_credentials(state: State<'_, AppState>, id: String) -> AppResult<bool> {
+    subkill::has_credentials(state.subkill.creds.as_ref(), &id)
+}
+
 /// Site scripts the runner knows (mirrors services/subkill-runner/src/registry.ts).
 #[tauri::command]
 pub fn subkill_scripts() -> Vec<(&'static str, &'static str)> {

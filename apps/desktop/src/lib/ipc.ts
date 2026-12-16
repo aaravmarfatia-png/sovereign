@@ -146,6 +146,9 @@ export const subkillApi = {
   jobs: (id: string) => invoke<CancellationJob[]>("subkill_jobs", { id }),
   savings: () => invoke<Savings>("subkill_savings"),
   scripts: () => invoke<Array<[string, string]>>("subkill_scripts"),
+  setCredentials: (id: string, username: string, password: string) =>
+    invoke<Subscription>("subkill_set_credentials", { id, username, password }),
+  hasCredentials: (id: string) => invoke<boolean>("subkill_has_credentials", { id }),
 }
 
 /** Minor units -> "USD 12.99". Amounts are never converted between currencies. */
