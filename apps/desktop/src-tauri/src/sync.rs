@@ -183,7 +183,33 @@ impl Library {
         if !new_dir.is_absolute() {
             return Err(AppError::Invalid("library folder must be an absolute path".into()));
         }
+        let old_dir = self.dir();
+        if new_dir == old_dir {
+            return Ok(());
+        }
+        if new_dir.starts_with(&old_dir) {
+            return Err(AppError::Invalid("pick a folder outside the current library".into()));
+        }
         std::fs::create_dir_all(&new_dir)?;
+        // Bring this computer's files along. Copy, never move: the old folder stays
+        // as a backup, and files already at the destination (another computer's) win.
+        let _g = self.gate.lock().await;
+        copy_missing(&old_dir.join(NOTES_DIR), &new_dir.join(NOTES_DIR))?;
+        let (old_vault, new_vault) = (old_dir.join(crate::vault::VAULT_DIR), new_dir.join(crate::vault::VAULT_DIR));
+        copy_missing(&old_vault, &new_vault)?;
+        let rows: Vec<(i64, String)> = sqlx::query_as("SELECT id, stored_path FROM vault_documents").fetch_all(&self.pool).await?;
+        for (id, stored) in rows {
+            let Ok(rest) = Path::new(&stored).strip_prefix(&old_vault) else { continue };
+            let moved = new_vault.join(rest);
+            if moved.is_file() {
+                sqlx::query("UPDATE vault_documents SET stored_path = ?2 WHERE id = ?1")
+                    .bind(id)
+                    .bind(moved.to_string_lossy().as_ref())
+                    .execute(&self.pool)
+                    .await?;
+            }
+        }
+        drop(_g);
         let value = serde_json::to_string(&new_dir.to_string_lossy())?;
         sqlx::query("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
             .bind(SETTING_LIBRARY_DIR)
@@ -363,6 +389,32 @@ impl Library {
         });
         Ok(debouncer)
     }
+}
+
+/// Recursively copies files from `src` into `dst` that don't exist there yet.
+/// Hidden files (sync clients' temp files, .DS_Store) are skipped.
+fn copy_missing(src: &Path, dst: &Path) -> AppResult<()> {
+    let entries = match std::fs::read_dir(src) {
+        Ok(e) => e,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e.into()),
+    };
+    std::fs::create_dir_all(dst)?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        if name.to_string_lossy().starts_with('.') {
+            continue;
+        }
+        let target = dst.join(&name);
+        let ty = entry.file_type()?;
+        if ty.is_dir() {
+            copy_missing(&path, &target)?;
+        } else if ty.is_file() && !target.exists() {
+            std::fs::copy(&path, &target)?;
+        }
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -664,6 +716,37 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(root_a);
         let _ = std::fs::remove_dir_all(root_b);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn moving_the_library_brings_notes_and_vault_files() -> anyhow::Result<()> {
+        let (pool, root) = temp_pool().await?;
+        let lib = Library::open(pool.clone(), root.join("Local")).await?;
+        write_note(&lib.notes_dir(), "Plan", "# plan\n")?;
+        let filed = lib.dir().join("Vault/Receipt/2026/2026-03-01_Receipt_USD9.99.pdf");
+        std::fs::create_dir_all(filed.parent().ok_or_else(|| anyhow::anyhow!("parent"))?)?;
+        std::fs::write(&filed, b"%PDF")?;
+        sqlx::query("INSERT INTO vault_documents (sha256, original_name, stored_path, mime, status) VALUES ('s', 'r.pdf', ?1, 'application/pdf', 'filed')")
+            .bind(filed.to_string_lossy().as_ref())
+            .execute(&pool)
+            .await?;
+
+        // The destination already has a note from another computer: it must win.
+        let cloud = root.join("iCloud/Sovereign");
+        std::fs::create_dir_all(cloud.join(NOTES_DIR))?;
+        std::fs::write(cloud.join("notes/Plan.md"), "# other computer\n")?;
+        std::fs::write(cloud.join("notes/Shopping.md"), "milk\n")?;
+
+        assert!(lib.move_to(lib.dir().join("inside")).await.is_err(), "no library inside itself");
+        lib.move_to(cloud.clone()).await?;
+        assert_eq!(read_note(&lib.notes_dir(), "Plan")?, "# other computer\n");
+        assert_eq!(list_notes(&lib.notes_dir())?.len(), 2);
+        let (stored,): (String,) = sqlx::query_as("SELECT stored_path FROM vault_documents").fetch_one(&pool).await?;
+        assert_eq!(PathBuf::from(&stored), cloud.join("Vault/Receipt/2026/2026-03-01_Receipt_USD9.99.pdf"));
+        assert!(Path::new(&stored).is_file());
+        assert!(filed.is_file(), "old copy left in place");
+        let _ = std::fs::remove_dir_all(root);
         Ok(())
     }
 

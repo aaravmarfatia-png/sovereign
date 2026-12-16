@@ -27,9 +27,9 @@ What it does:
 - All user state is JSON/Markdown in a folder you choose, so iCloud/Dropbox does the
   sync. SQLite stays local as an index (syncing a WAL file through Dropbox ends badly).
 
-Numbers: p99 under 50 ms for every local interaction, measured by a benchmark in CI
-on a seeded 50k-page index (the worst case, a query of only the most common terms, is
-~80 ms and reported as such). Zero telemetry; the only network traffic is what you start.
+Numbers: core local operations (search, lists, saves) are p99 under 50 ms in a release-build
+benchmark on a seeded 50k-page index (search ~26 ms p99). The worst case, a query of only the
+most common terms, is ~110 ms p99 and the benchmark reports it as such. Zero telemetry; the only network traffic is what you start.
 
 Licensing is $50 one-time with offline Ed25519-signed keys; there's no license server
 to shut down. 14-day evaluation, then everything keeps working except live SubKill runs.

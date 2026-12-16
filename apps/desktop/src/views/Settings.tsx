@@ -56,7 +56,7 @@ export function Settings({ extra }: { extra?: ReactNode }) {
         <button className={`${btn} mt-1`} disabled={busy} onClick={() => void choose()}>
           {busy ? "moving…" : "choose folder…"}
         </button>
-        <p className="mt-1 text-neutral-600">If the folder already has a Sovereign library (from another computer), it is loaded; otherwise this computer's data is written there.</p>
+        <p className="mt-1 text-neutral-600">Your notes and vault documents are copied there (the old folder is left in place as a backup). If the folder already has a Sovereign library from another computer, its files win.</p>
       </Section>
       <LicenseSection />
       <Section title="Focus Shield">
