@@ -22,6 +22,7 @@ jobs:
       - name: Placeholders for build-time assets
         run: |
           mkdir -p apps/desktop/dist && echo '<!doctype html>' > apps/desktop/dist/index.html
+          mkdir -p services/subkill-runner/dist-app && touch services/subkill-runner/dist-app/runner.mjs
           T=$(rustc -vV | sed -n 's/host: //p')
           mkdir -p apps/desktop/src-tauri/binaries
           touch apps/desktop/src-tauri/binaries/subkill-runner-$T apps/desktop/src-tauri/binaries/sovereign-host-$T

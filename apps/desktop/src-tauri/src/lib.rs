@@ -149,7 +149,7 @@ pub fn run() -> anyhow::Result<()> {
                     .path()
                     .resource_dir()
                     .ok()
-                    .map(|d| d.join("subkill-runner").join("runner.mjs"))
+                    .map(|d| d.join("subkill-runner-app").join("runner.mjs"))
                     .filter(|p| p.is_file()),
                 data_dir: data_dir.join("subkill"),
                 wake: std::sync::Arc::new(tokio::sync::Notify::new()),

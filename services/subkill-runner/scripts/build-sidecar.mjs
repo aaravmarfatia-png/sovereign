@@ -7,7 +7,7 @@
 //   1. esbuild bundles src/ -> dist/runner.mjs (playwright-core stays external:
 //      it reads its own package files at runtime and can't be single-filed).
 //   2. Stages dist-app/ = runner.mjs + node_modules/playwright-core (real files,
-//      not pnpm symlinks). tauri.conf.json ships it as the "subkill-runner"
+//      not pnpm symlinks). tauri.conf.json ships it as the "subkill-runner-app"
 //      resource folder; the app passes runner.mjs to the sidecar as argv[1].
 // Release additionally downloads the pinned official Node build for this
 // platform from nodejs.org, checks it against SHASUMS256.txt, and copies the
