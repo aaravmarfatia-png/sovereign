@@ -1,9 +1,10 @@
 # Push a tag like v1.0.0 → builds installers on each OS and attaches them, plus the
 # extension zip, to a DRAFT GitHub Release. Review the draft, then click Publish.
 name: release
+# Releases are built and published automatically by the public sovereign-app repo
+# (it polls this repo's v* tags). This copy is manual-only, for private test builds.
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
