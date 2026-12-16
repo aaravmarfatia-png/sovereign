@@ -10,6 +10,7 @@ import {
   type RpcResponse,
 } from "~lib/protocol"
 import { installAutoIndex } from "~lib/autoindex"
+import { installFocusShield } from "~lib/focusShield"
 
 const TIMEOUT_MS = 4000
 const DOMAINS_TTL_MS = 60_000
@@ -118,3 +119,5 @@ installAutoIndex({
 chrome.permissions.onAdded.addListener((p) => {
   if (p.origins?.some((o) => o.startsWith("https://"))) void chrome.storage.sync.set({ autoIndex: true })
 })
+
+installFocusShield()
