@@ -6,12 +6,14 @@ import { Notes } from "./views/Notes"
 import { Settings } from "./views/Settings"
 import { SubKill } from "./views/SubKill"
 import { TruthLens } from "./views/TruthLens"
+import { Vault } from "./views/Vault"
 
 type Pillar = { id: string; label: string; view: () => ReactNode }
 
 const PILLARS: Pillar[] = [
   { id: "truth", label: "Truth Lens", view: () => <TruthLens /> },
   { id: "subkill", label: "SubKill", view: () => <SubKill /> },
+  { id: "vault", label: "Life Vault", view: () => <Vault /> },
   { id: "notes", label: "Notes", view: () => <Notes /> },
   { id: "settings", label: "Settings", view: () => <Settings /> },
 ]

@@ -308,7 +308,7 @@ impl Library {
     /// files) and whether notes changed. The returned guard stops the watcher on drop.
     pub fn watch(
         &self,
-        on_change: Arc<dyn Fn(ImportReport, bool) + Send + Sync>,
+        on_change: Arc<dyn Fn(ImportReport, bool, Vec<PathBuf>) + Send + Sync>,
     ) -> AppResult<Watcher> {
         use notify::RecursiveMode;
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Vec<PathBuf>>();
@@ -329,8 +329,13 @@ impl Library {
             .map_err(|e| AppError::Invalid(format!("cannot watch {}: {e}", dir.display())))?;
 
         let lib = self.clone();
+        let inbox = dir.join(crate::vault::VAULT_DIR).join(crate::vault::INBOX_DIR);
         tauri::async_runtime::spawn(async move {
             while let Some(paths) = rx.recv().await {
+                let mut arrived: Vec<PathBuf> =
+                    paths.iter().filter(|p| p.parent() == Some(inbox.as_path()) && p.is_file()).cloned().collect();
+                arrived.sort();
+                arrived.dedup();
                 let names: HashSet<String> = paths
                     .iter()
                     .filter_map(|p| p.file_name().and_then(|n| n.to_str()).map(str::to_owned))
@@ -351,8 +356,8 @@ impl Library {
                 } else {
                     ImportReport::default()
                 };
-                if !report.files.is_empty() || notes {
-                    on_change(report, notes);
+                if !report.files.is_empty() || notes || !arrived.is_empty() {
+                    on_change(report, notes, arrived);
                 }
             }
         });

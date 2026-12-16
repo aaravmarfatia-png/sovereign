@@ -179,3 +179,46 @@ export const libraryApi = {
   write: (name: string, body: string) => invoke<NoteMeta>("notes_write", { name, body }),
   remove: (name: string) => invoke<void>("notes_delete", { name }),
 }
+
+// ---------------------------------------------------------------------------
+// Life Vault (F-05)
+// ---------------------------------------------------------------------------
+
+export const VAULT_EVENT = "vault-doc"
+export const DOC_TYPES = [
+  "medical_bill", "utility_bill", "invoice", "receipt", "bank_statement", "tax_form",
+  "insurance", "id_document", "contract", "letter", "unknown",
+] as const
+export type DocType = (typeof DOC_TYPES)[number]
+export type DocStatus = "pending" | "processing" | "filed" | "needs_review" | "failed"
+export type VaultDocument = {
+  id: number
+  sha256: string
+  original_name: string
+  stored_path: string
+  mime: string
+  doc_type: DocType
+  doc_date: string | null
+  amount_minor: number | null
+  currency: string | null
+  ocr_confidence: number | null
+  status: DocStatus
+  error: string | null
+  created_at: string
+  processed_at: string | null
+}
+export type VaultStatus = { dir: string; tesseract: string | null; counts: Array<[DocStatus, number]> }
+export type DocEdit = { doc_type: DocType; doc_date: string | null; amount_minor: number | null; currency: string | null }
+
+export const vaultApi = {
+  status: () => invoke<VaultStatus>("vault_status"),
+  list: (q?: string) => invoke<VaultDocument[]>("vault_list", { q: q || null }),
+  text: (id: number) => invoke<string>("vault_text", { id }),
+  ingest: (paths: string[]) => invoke<number>("vault_ingest", { paths }),
+  update: (id: number, edit: DocEdit) => invoke<VaultDocument>("vault_update", { id, edit }),
+  forget: (id: number) => invoke<void>("vault_forget", { id }),
+  reveal: (id: number) => invoke<void>("vault_reveal", { id }),
+  rescan: () => invoke<number>("vault_rescan"),
+}
+
+export const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p

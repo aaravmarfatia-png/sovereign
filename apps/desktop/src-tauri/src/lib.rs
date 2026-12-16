@@ -5,6 +5,7 @@ mod commands;
 pub mod credentials;
 pub mod db;
 pub mod error;
+pub mod extract;
 pub mod importer;
 pub mod models;
 pub mod native_host;
@@ -12,6 +13,7 @@ pub mod subkill;
 pub mod sync;
 mod text;
 pub mod truth_lens;
+pub mod vault;
 
 use sqlx::SqlitePool;
 use tauri::Manager;
@@ -33,6 +35,7 @@ pub struct AppState {
     pub import: std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
     pub subkill: subkill::Runtime,
     pub library: sync::Library,
+    pub vault: vault::Vault,
     /// Keeps the library folder watcher alive; replaced when the folder moves.
     pub watcher: std::sync::Mutex<Option<sync::Watcher>>,
 }
@@ -52,11 +55,18 @@ impl AppState {
 
 /// Starts watching the library folder; changes from other devices are imported
 /// and announced to the UI as `library-changed`.
-pub fn start_watcher(app: &tauri::AppHandle, lib: &sync::Library) -> Option<sync::Watcher> {
+pub fn start_watcher(app: &tauri::AppHandle, lib: &sync::Library, vault: &vault::Vault) -> Option<sync::Watcher> {
     let handle = app.clone();
-    let on_change: std::sync::Arc<dyn Fn(sync::ImportReport, bool) + Send + Sync> =
-        std::sync::Arc::new(move |report, notes| {
+    let vault = vault.clone();
+    let on_change: std::sync::Arc<dyn Fn(sync::ImportReport, bool, Vec<std::path::PathBuf>) + Send + Sync> =
+        std::sync::Arc::new(move |report, notes, inbox| {
             use tauri::Emitter;
+            if !inbox.is_empty() {
+                vault.enqueue(inbox, vault::Source::Move);
+            }
+            if report.files.is_empty() && !notes {
+                return;
+            }
             let payload = serde_json::json!({ "files": report.files, "notes": notes });
             if let Err(e) = handle.emit(commands::LIBRARY_EVENT, payload) {
                 tracing::warn!(error = %e, "emit library change");
@@ -139,7 +149,20 @@ pub fn run() -> anyhow::Result<()> {
             };
             let library = tauri::async_runtime::block_on(sync::Library::open(pool.clone(), data_dir.join("Library")))?;
             tracing::info!(path = %library.dir().display(), "library ready");
-            let watcher = start_watcher(app.handle(), &library);
+            let vault_handle = app.handle().clone();
+            let vault = vault::Vault::start(pool.clone(), library.clone(), std::sync::Arc::new(move |doc| {
+                use tauri::Emitter;
+                if let Err(e) = vault_handle.emit(commands::VAULT_EVENT, doc) {
+                    tracing::warn!(error = %e, "emit vault doc");
+                }
+            }));
+            let rescan = vault.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Err(e) = rescan.rescan().await {
+                    tracing::warn!(error = %e, "vault rescan failed");
+                }
+            });
+            let watcher = start_watcher(app.handle(), &library, &vault);
 
             let handle = app.handle().clone();
             let export_lib = library.clone();
@@ -167,6 +190,7 @@ pub fn run() -> anyhow::Result<()> {
                 import: std::sync::Mutex::new(None),
                 subkill: subkill_rt,
                 library,
+                vault,
                 watcher: std::sync::Mutex::new(watcher),
             });
             Ok(())
@@ -196,6 +220,14 @@ pub fn run() -> anyhow::Result<()> {
             commands::notes_read,
             commands::notes_write,
             commands::notes_delete,
+            commands::vault_status,
+            commands::vault_list,
+            commands::vault_text,
+            commands::vault_ingest,
+            commands::vault_update,
+            commands::vault_forget,
+            commands::vault_reveal,
+            commands::vault_rescan,
         ])
         .run(tauri::generate_context!())?;
     Ok(())

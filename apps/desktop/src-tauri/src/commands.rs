@@ -214,7 +214,10 @@ pub async fn library_move(app: tauri::AppHandle, state: State<'_, AppState>, dir
         *w = None; // stop watching the old folder first
     }
     state.library.move_to(path).await?;
-    let watcher = crate::start_watcher(&app, &state.library);
+    if let Err(e) = state.vault.rescan().await {
+        tracing::warn!(error = %e, "vault rescan after move");
+    }
+    let watcher = crate::start_watcher(&app, &state.library, &state.vault);
     {
         let mut w = state.watcher.lock().map_err(|_| AppError::Invalid("watcher lock poisoned".into()))?;
         *w = watcher;
@@ -245,4 +248,64 @@ pub fn notes_write(state: State<'_, AppState>, name: String, body: String) -> Ap
 #[tauri::command]
 pub fn notes_delete(state: State<'_, AppState>, name: String) -> AppResult<()> {
     sync::delete_note(&state.library.notes_dir(), &name)
+}
+
+// ---------------------------------------------------------------------------
+// Life Vault (F-05)
+// ---------------------------------------------------------------------------
+
+pub const VAULT_EVENT: &str = "vault-doc";
+
+use crate::models::VaultDocument;
+use crate::vault::{DocEdit, Source, VaultStatus};
+
+#[tauri::command]
+pub async fn vault_status(state: State<'_, AppState>) -> AppResult<VaultStatus> {
+    state.vault.status().await
+}
+
+#[tauri::command]
+pub async fn vault_list(state: State<'_, AppState>, q: Option<String>, limit: Option<u32>) -> AppResult<Vec<VaultDocument>> {
+    state.vault.list(q.as_deref(), limit.unwrap_or(500)).await
+}
+
+#[tauri::command]
+pub async fn vault_text(state: State<'_, AppState>, id: i64) -> AppResult<String> {
+    state.vault.text(id).await
+}
+
+/// Paths come from the window's native drag-drop event. Files are copied; originals stay put.
+#[tauri::command]
+pub fn vault_ingest(state: State<'_, AppState>, paths: Vec<String>) -> AppResult<usize> {
+    if paths.len() > 1000 {
+        return Err(AppError::Invalid("drop at most 1000 files at once".into()));
+    }
+    let paths = paths.into_iter().map(std::path::PathBuf::from).filter(|p| p.is_absolute()).collect();
+    Ok(state.vault.enqueue(paths, Source::Copy))
+}
+
+#[tauri::command]
+pub async fn vault_update(state: State<'_, AppState>, id: i64, edit: DocEdit) -> AppResult<VaultDocument> {
+    state.vault.update(id, edit).await
+}
+
+#[tauri::command]
+pub async fn vault_forget(state: State<'_, AppState>, id: i64) -> AppResult<()> {
+    state.vault.forget(id).await
+}
+
+/// Shows the filed document in Finder / Explorer. Only paths inside the vault.
+#[tauri::command]
+pub async fn vault_reveal(state: State<'_, AppState>, id: i64) -> AppResult<()> {
+    let doc = state.vault.get(id).await?;
+    let path = std::path::PathBuf::from(&doc.stored_path);
+    if !path.starts_with(state.vault.dir()) {
+        return Err(AppError::Invalid("document is outside the vault".into()));
+    }
+    tauri_plugin_opener::reveal_item_in_dir(&path).map_err(|e| AppError::Invalid(format!("cannot reveal: {e}")))
+}
+
+#[tauri::command]
+pub async fn vault_rescan(state: State<'_, AppState>) -> AppResult<usize> {
+    state.vault.rescan().await
 }
