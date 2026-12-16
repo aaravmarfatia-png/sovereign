@@ -87,6 +87,19 @@ pub enum BillingCycle {
     Unknown,
 }
 
+impl BillingCycle {
+    /// Billing events in the 12 months after cancelling (the ledger's horizon).
+    pub fn cycles_per_year(self) -> i64 {
+        match self {
+            Self::Weekly => 52,
+            Self::Monthly => 12,
+            Self::Quarterly => 4,
+            Self::Yearly => 1,
+            Self::Unknown => 0,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(rename_all = "snake_case")]
 #[serde(rename_all = "snake_case")]
@@ -157,6 +170,39 @@ pub struct CancellationJob {
     pub queued_at: DateTime<Utc>,
     pub started_at: Option<DateTime<Utc>>,
     pub finished_at: Option<DateTime<Utc>>,
+    pub dry_run: bool,
+    pub headed: bool,
+    /// User-facing reason for needs_user / failed.
+    pub detail: Option<String>,
+}
+
+/// Subscription plus its most recent job, for the SubKill table.
+#[derive(Debug, Clone, Serialize)]
+pub struct SubscriptionView {
+    #[serde(flatten)]
+    pub sub: Subscription,
+    pub last_job: Option<CancellationJob>,
+}
+
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct LedgerEntry {
+    pub id: i64,
+    pub subscription_id: Option<String>,
+    pub job_id: Option<i64>,
+    pub service_name: String,
+    pub amount_minor: i64,
+    pub currency: String,
+    pub cycles_per_year: i64,
+    pub saved_minor: i64,
+    pub created_at: DateTime<Utc>,
+}
+
+/// Totals per currency (amounts are never converted).
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct SavingsTotal {
+    pub currency: String,
+    pub saved_minor: i64,
+    pub cancellations: i64,
 }
 
 // ---------------------------------------------------------------------------

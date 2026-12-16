@@ -2,12 +2,13 @@
 #![allow(dead_code)]
 
 mod commands;
-mod credentials;
+pub mod credentials;
 pub mod db;
 pub mod error;
 pub mod importer;
 pub mod models;
 pub mod native_host;
+pub mod subkill;
 mod text;
 pub mod truth_lens;
 
@@ -29,6 +30,13 @@ pub struct AppState {
     pub http: reqwest::Client,
     /// Cancellation handle of the running import, if any (one at a time).
     pub import: std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
+    pub subkill: subkill::Runtime,
+}
+
+/// Path of a sidecar that Tauri placed next to our executable.
+fn sidecar_path(name: &str) -> std::io::Result<std::path::PathBuf> {
+    let file = if cfg!(windows) { format!("{name}.exe") } else { name.to_owned() };
+    Ok(std::env::current_exe()?.with_file_name(file))
 }
 
 /// Registers the native host next to our own executable (Tauri copies
@@ -78,12 +86,35 @@ pub fn run() -> anyhow::Result<()> {
             let pool = tauri::async_runtime::block_on(db::connect(&db_path))?;
             tracing::info!(path = %db_path.display(), "database ready");
             let bridge = register_native_host();
+
+            let interrupted = tauri::async_runtime::block_on(subkill::recover_interrupted(&pool))?;
+            if interrupted > 0 {
+                tracing::warn!(interrupted, "marked interrupted SubKill jobs as failed");
+            }
+            let creds = CredentialStore::default();
+            let subkill_rt = subkill::Runtime {
+                pool: pool.clone(),
+                creds: std::sync::Arc::new(creds.clone()),
+                runner: sidecar_path("subkill-runner")?,
+                data_dir: data_dir.join("subkill"),
+                wake: std::sync::Arc::new(tokio::sync::Notify::new()),
+            };
+            let handle = app.handle().clone();
+            let listener: subkill::JobListener = std::sync::Arc::new(move |job| {
+                use tauri::Emitter;
+                if let Err(e) = handle.emit(commands::SUBKILL_EVENT, job) {
+                    tracing::warn!(error = %e, "emit subkill job");
+                }
+            });
+            tauri::async_runtime::spawn(subkill::worker(subkill_rt.clone(), listener));
+
             app.manage(AppState {
                 db: pool,
-                creds: CredentialStore::default(),
+                creds,
                 bridge,
                 http: importer::http_client()?,
                 import: std::sync::Mutex::new(None),
+                subkill: subkill_rt,
             });
             Ok(())
         })
@@ -97,6 +128,14 @@ pub fn run() -> anyhow::Result<()> {
             commands::truth_bridge_status,
             commands::truth_import_start,
             commands::truth_import_cancel,
+            commands::subkill_list,
+            commands::subkill_add,
+            commands::subkill_delete,
+            commands::subkill_cancel,
+            commands::subkill_resolve,
+            commands::subkill_jobs,
+            commands::subkill_savings,
+            commands::subkill_scripts,
         ])
         .run(tauri::generate_context!())?;
     Ok(())

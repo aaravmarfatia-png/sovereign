@@ -91,3 +91,62 @@ pub fn truth_import_cancel(state: State<'_, AppState>) -> AppResult<()> {
     }
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// SubKill
+// ---------------------------------------------------------------------------
+
+pub const SUBKILL_EVENT: &str = "subkill-job";
+
+use crate::models::{CancellationJob, LedgerEntry, NewSubscription, SavingsTotal, Subscription, SubscriptionView};
+use crate::subkill;
+
+#[tauri::command]
+pub async fn subkill_list(state: State<'_, AppState>) -> AppResult<Vec<SubscriptionView>> {
+    subkill::list(&state.db).await
+}
+
+#[tauri::command]
+pub async fn subkill_add(state: State<'_, AppState>, sub: NewSubscription) -> AppResult<Subscription> {
+    subkill::add_subscription(&state.db, state.subkill.creds.as_ref(), sub).await
+}
+
+#[tauri::command]
+pub async fn subkill_delete(state: State<'_, AppState>, id: String) -> AppResult<()> {
+    subkill::delete_subscription(&state.subkill, &id).await
+}
+
+/// Explicit user action only. `dry_run` finds the cancel button without clicking it;
+/// `headed` shows the browser so the user can solve CAPTCHA/2FA.
+#[tauri::command]
+pub async fn subkill_cancel(state: State<'_, AppState>, id: String, dry_run: bool, headed: bool) -> AppResult<CancellationJob> {
+    subkill::enqueue(&state.subkill, &id, dry_run, headed).await
+}
+
+#[tauri::command]
+pub async fn subkill_resolve(state: State<'_, AppState>, job_id: i64, cancelled_by_hand: bool) -> AppResult<CancellationJob> {
+    subkill::resolve_job(&state.db, job_id, cancelled_by_hand).await
+}
+
+#[tauri::command]
+pub async fn subkill_jobs(state: State<'_, AppState>, id: String) -> AppResult<Vec<CancellationJob>> {
+    subkill::jobs_for(&state.db, &id).await
+}
+
+#[derive(serde::Serialize)]
+pub struct Savings {
+    pub totals: Vec<SavingsTotal>,
+    pub entries: Vec<LedgerEntry>,
+}
+
+#[tauri::command]
+pub async fn subkill_savings(state: State<'_, AppState>) -> AppResult<Savings> {
+    let (totals, entries) = subkill::savings(&state.db).await?;
+    Ok(Savings { totals, entries })
+}
+
+/// Site scripts the runner knows (mirrors services/subkill-runner/src/registry.ts).
+#[tauri::command]
+pub fn subkill_scripts() -> Vec<(&'static str, &'static str)> {
+    vec![("generic", "Generic (auto-detect)"), ("nyt", "The New York Times")]
+}
