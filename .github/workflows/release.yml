@@ -55,7 +55,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @sovereign/extension package
+      - run: pnpm --filter @sovereign/extension exec plasmo build --zip
       - run: cp apps/extension/build/chrome-mv3-prod.zip sovereign-extension.zip
       - uses: softprops/action-gh-release@v2
         with:
