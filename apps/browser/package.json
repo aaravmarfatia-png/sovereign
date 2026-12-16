@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Sovereign Browser: Chromium with Truth Lens, SubKill, Focus Shield, Life Vault and the local-first library built in.",
+  "homepage": "https://github.com/aaravmarfatia-png/sovereign-app",
   "main": "dist/main/main.js",
   "type": "module",
   "scripts": {
