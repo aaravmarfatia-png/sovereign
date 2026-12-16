@@ -59,6 +59,9 @@ pub struct Runtime {
     pub creds: Arc<dyn CredentialSource>,
     /// The runner executable (sidecar next to our own binary).
     pub runner: PathBuf,
+    /// Release builds: the bundled `runner.mjs` resource, passed as argv[1] to
+    /// the sidecar (which is then the official Node binary).
+    pub runner_script: Option<PathBuf>,
     /// `<app data>/subkill`: per-subscription browser profiles and evidence screenshots.
     pub data_dir: PathBuf,
     pub wake: Arc<Notify>,
@@ -396,6 +399,9 @@ async fn run_runner(rt: &Runtime, job: &CancellationJob, sub: &Subscription, cre
     drop(cred);
 
     let mut cmd = tokio::process::Command::new(&rt.runner);
+    if let Some(script) = &rt.runner_script {
+        cmd.arg(script);
+    }
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
     #[cfg(unix)]
     cmd.process_group(0);
@@ -604,6 +610,7 @@ mod tests {
             creds: Arc::new(MapCreds::default()),
             runner,
             data_dir: dir.path().join("subkill"),
+            runner_script: None,
             wake: Arc::new(Notify::new()),
         };
         Ok((rt, dir))

@@ -145,6 +145,12 @@ pub fn run() -> anyhow::Result<()> {
                 pool: pool.clone(),
                 creds: std::sync::Arc::new(creds.clone()),
                 runner: sidecar_path("subkill-runner")?,
+                runner_script: app
+                    .path()
+                    .resource_dir()
+                    .ok()
+                    .map(|d| d.join("subkill-runner").join("runner.mjs"))
+                    .filter(|p| p.is_file()),
                 data_dir: data_dir.join("subkill"),
                 wake: std::sync::Arc::new(tokio::sync::Notify::new()),
             };

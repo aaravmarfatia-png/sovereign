@@ -10,7 +10,11 @@ import { fileURLToPath } from "node:url"
 
 import { startPortal } from "./fixture-portal.mjs"
 
-const RUNNER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist/runner.mjs")
+const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist/runner.mjs")
+// SUBKILL_NODE / SUBKILL_SCRIPT run the suite against the packaged sidecar:
+//   SUBKILL_NODE=../../apps/desktop/src-tauri/binaries/subkill-runner-<triple> SUBKILL_SCRIPT=dist-app/runner.mjs pnpm test
+const NODE = process.env.SUBKILL_NODE ?? process.execPath
+const RUNNER = process.env.SUBKILL_SCRIPT ? path.resolve(process.env.SUBKILL_SCRIPT) : DIST
 let portal, tmp
 
 before(async () => {
@@ -24,7 +28,7 @@ after(() => {
 
 function runJob(job) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [RUNNER], { stdio: ["pipe", "pipe", "pipe"] })
+    const child = spawn(NODE, [RUNNER], { stdio: ["pipe", "pipe", "pipe"] })
     let out = ""
     let err = ""
     child.stdout.on("data", (d) => (out += d))
@@ -177,7 +181,7 @@ test("unknown script_id fails instead of silently running the generic flow", asy
 })
 
 test("registry picks nyt from the login host, and only then", async () => {
-  const { pickScript } = await import(path.resolve(path.dirname(RUNNER), "registry.mjs"))
+  const { pickScript } = await import(path.resolve(path.dirname(DIST), "registry.mjs"))
   assert.equal(pickScript(null, "https://myaccount.nytimes.com/auth/login").id, "nyt")
   assert.equal(pickScript("generic", "https://www.nytimes.com/").id, "nyt")
   assert.equal(pickScript(null, "https://nytimes.com.evil.example/login").id, "generic")
