@@ -36,8 +36,14 @@ desktop React views unchanged; their Tauri imports resolve to shims over the Ele
 `sovereign://` pages may call the core, checked in the main process.
 
 ```sh
-pnpm browser      # builds sovereign-core + the browser, then launches it
+pnpm browser          # builds sovereign-core + the browser, then launches it
+pnpm browser:build    # installable app: apps/browser/release/ (.dmg, .exe, .AppImage, .deb)
 ```
+
+`browser:build` bundles a release `sovereign-core` and the SubKill runner inside the app
+(`apps/browser/stage.mjs`, `electron-builder.yml`). Mac builds are ad-hoc signed until there
+is an Apple Developer ID, so the first launch needs right-click > Open. Every `v*` tag also
+builds the browser installers next to the desktop app's in the release workflow.
 
 The browser and the desktop app share one data folder and lock it: only one of them can
 run at a time (the other explains why). The extension's native host is unaffected.

@@ -11,12 +11,9 @@
     "start": "node ensure-electron.mjs && electron .",
     "dev": "pnpm core:build && node ensure-electron.mjs && node build.mjs && electron .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --test test/*.test.ts"
-  },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "zustand": "^5"
+    "test": "node --test test/*.test.ts",
+    "core:build:release": "cargo build --release --manifest-path ../desktop/src-tauri/Cargo.toml --bin sovereign-core",
+    "package": "pnpm core:build:release && pnpm --filter @sovereign/subkill-runner build:sidecar --release && node build.mjs && node stage.mjs && node package.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4",
@@ -25,9 +22,14 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^5",
     "electron": "45.5.0",
+    "electron-builder": "26.18.1",
     "esbuild": "^0.25.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "tailwindcss": "^4",
     "typescript": "^5.8",
-    "vite": "^7"
-  }
+    "vite": "^7",
+    "zustand": "^5"
+  },
+  "author": "Sovereign"
 }

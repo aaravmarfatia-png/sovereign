@@ -62,7 +62,7 @@ export class Core {
       const env: NodeJS.ProcessEnv = { ...process.env }
       if (this.bin.runner) env.SOVEREIGN_SUBKILL_RUNNER = this.bin.runner
       if (this.bin.runnerScript) env.SOVEREIGN_SUBKILL_SCRIPT = this.bin.runnerScript
-      const child = spawn(this.bin.core, [], { env, stdio: ["pipe", "pipe", "pipe"] })
+      const child = spawn(this.bin.core, [], { env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true })
       this.child = child
       child.stderr.on("data", (d: Buffer) => process.stderr.write(`[core] ${d}`))
       child.on("error", (e) => reject(e))
