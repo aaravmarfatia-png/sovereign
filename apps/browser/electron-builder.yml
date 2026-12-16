@@ -20,7 +20,7 @@ afterPack: after-pack.cjs
 mac:
   target: dmg
   category: public.app-category.productivity
-  icon: ../desktop/src-tauri/icons/icon.icns
+  icon: icons/icon.icns
   # No Apple Developer ID yet: ad-hoc sign so Apple Silicon will run it. Users right-click > Open once.
   identity: "-"
   hardenedRuntime: false
@@ -30,7 +30,7 @@ dmg:
 
 win:
   target: nsis
-  icon: ../desktop/src-tauri/icons/icon.ico
+  icon: icons/icon.ico
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
@@ -39,7 +39,7 @@ nsis:
 linux:
   target: [AppImage, deb]
   category: Network
-  icon: ../desktop/src-tauri/icons/icon.png
+  icon: icons/icon.png
   executableName: sovereign-browser
   maintainer: Sovereign <sovereign@users.noreply.github.com>
   synopsis: Chromium with Truth Lens, SubKill, Focus Shield and Life Vault built in
