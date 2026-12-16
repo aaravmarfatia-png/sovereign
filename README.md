@@ -1,7 +1,8 @@
 # Sovereign
 
-Local-first consumer defense: a Tauri 2 desktop app (Rust + React 18) and an MV3
-browser extension (Plasmo). Product spec: [docs/PRD.md](docs/PRD.md). Install guide
+Local-first consumer defense: **Sovereign Browser** (Chromium via Electron, with every
+pillar built in), a Tauri 2 desktop app (Rust + React 18) and an MV3 browser extension
+(Plasmo). All three share one Rust core and one database. Product spec: [docs/PRD.md](docs/PRD.md). Install guide
 for users: [docs/INSTALL.md](docs/INSTALL.md).
 
 | Pillar | Where | What |
@@ -9,9 +10,36 @@ for users: [docs/INSTALL.md](docs/INSTALL.md).
 | F-01 Truth Lens | `src-tauri/src/truth_lens.rs`, `importer.rs`, `native_host.rs`, `apps/extension/contents/` | FTS5 trusted index, panel on Google/Bing via native messaging |
 | F-02 SubKill | `src-tauri/src/subkill.rs`, `services/subkill-runner/` | job queue, Playwright sidecar, savings ledger |
 | F-03 Local-First Core | `src-tauri/src/sync.rs` | JSON/Markdown library folder, 3-way merge, watcher, notes |
-| F-04 Focus Shield | `apps/extension/lib/focus*.ts`, `tabs/blocked.tsx`, `options.tsx` | scheduled DNR blocking, 100-char typed unlock |
+| F-04 Focus Shield | `apps/browser/src/main/focus.ts`, `apps/extension/lib/focus*.ts`, `tabs/blocked.tsx`, `options.tsx` | scheduled DNR blocking, 100-char typed unlock |
 | F-05 Life Vault | `src-tauri/src/vault.rs`, `extract.rs` | PDF text / Tesseract OCR, regex fields, auto-filing |
 | Licensing | `src-tauri/src/license.rs`, `tools/license/` | offline Ed25519 keys, tiers $20/$40/$50 |
+
+## Sovereign Browser (`apps/browser`)
+
+A Chromium browser with the five pillars built in, no extension needed:
+
+- **Truth Lens:** Verified Human Results panel on Google/Bing, trusted results marked and
+  untrusted ones dimmed, a `✓ trusted` badge in the address bar, pages you read on trusted
+  sites auto-indexed, and live local results on the new tab page.
+- **SubKill:** opening a site you track shows "Cancel <service>?" in the toolbar; the sidebar
+  runs the same cancellation queue and Playwright runner as the desktop app.
+- **Focus Shield:** enforced on the browser's own network stack (redirect to the 100-character
+  challenge; embeds and XHR cancelled), with the extension's rules and tests.
+- **Life Vault:** downloaded PDFs and images are filed automatically; drag files onto the sidebar.
+- **Local-first core:** notes, the synced library folder and licensing, same data as the desktop app.
+
+How it fits together: the Electron main process spawns `sovereign-core`
+(`apps/desktop/src-tauri/src/bin/sovereign-core.rs`), which boots the same core as the desktop
+app (`core.rs`) and serves every command over stdio (`core_rpc.rs`). The sidebar reuses the
+desktop React views unchanged; their Tauri imports resolve to shims over the Electron bridge
+(`apps/browser/src/renderer/shim/`). Web tabs are sandboxed with no bridge; only top-level
+`sovereign://` pages may call the core, checked in the main process.
+
+```sh
+pnpm browser      # builds sovereign-core + the browser, then launches it
+```
+
+Shortcuts: ⌘T/⌘W/⌘L tabs and address bar, ⇧⌘S sidebar, ⇧⌘1–5 pillars, ⌘, settings.
 
 ## Develop
 
@@ -29,6 +57,7 @@ Needs Rust ≥ 1.85, Node ≥ 22.18, pnpm 11; Google Chrome for SubKill; Tessera
 ```sh
 cd apps/desktop/src-tauri && cargo test                                   # unit + integration
 cd apps/desktop/src-tauri && cargo test --release --test latency -- --nocapture  # p99 < 50 ms budget
+pnpm --filter @sovereign/browser test         # address bar, Truth Lens matching
 pnpm --filter @sovereign/extension test       # Focus Shield logic
 pnpm --filter @sovereign/extension test:e2e   # Focus Shield in real Chromium (after ext:build)
 pnpm --filter @sovereign/subkill-runner test  # SubKill flows against a hostile fixture portal

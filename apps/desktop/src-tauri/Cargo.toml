@@ -61,5 +61,9 @@ base64 = "0.22"
 name = "sovereign-host"
 path = "src/bin/sovereign-host.rs"
 
+[[bin]]
+name = "sovereign-core"
+path = "src/bin/sovereign-core.rs"
+
 [dev-dependencies]
 tempfile = "3"
