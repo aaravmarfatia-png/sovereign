@@ -1,7 +1,7 @@
 {
   "name": "@sovereign/subkill-runner",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Playwright sidecar. Reads one job as JSON on stdin and writes NDJSON progress events on stdout.",
   "scripts": {
