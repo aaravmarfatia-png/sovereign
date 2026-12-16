@@ -40,7 +40,7 @@ CI runs all of these: `.github/workflows/ci.yml`.
 
 ```sh
 node tools/license/keygen.mjs          # once; private key goes to ~/.sovereign-license (never commit it)
-node tools/license/issue.mjs --name "Buyer" --tier plus --order LS-123   # per sale → SOV1-… key (starter|plus|pro)
+node tools/license/issue.mjs --name "Buyer" --tier plus --order ORDER-123   # per sale → SOV1-… key (starter|plus|pro)
 ```
 
 The public key is embedded in `license.rs`. Regenerating the keypair invalidates every key sold.

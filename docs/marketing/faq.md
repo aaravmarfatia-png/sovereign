@@ -31,4 +31,4 @@ It isn't notarized yet (Apple charges $99/year). Right-click → Open the first 
 Outside focus hours, yes. During them, loosening anything requires typing the 100-character unlock string.
 
 **Refunds?**
-Yes, within 30 days. Email us. (Confirm this policy in Lemon Squeezy before launch.)
+Yes, within 30 days. Email us. (Set the same policy in the payment provider before paid launch.)

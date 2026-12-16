@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Issues one license key after a sale (from the payment processor's order).
 //
-//   node tools/license/issue.mjs --name "Ada Lovelace" --tier starter|plus|pro [--order LS-12345] [--key ~/.sovereign-license/private.pem]
+//   node tools/license/issue.mjs --name "Ada Lovelace" --tier starter|plus|pro [--order ORDER-12345] [--key ~/.sovereign-license/private.pem]
 //
 // Tiers: starter ($20) library sync + imports · plus ($40) + Life Vault auto-filing · pro ($50) everything
 //

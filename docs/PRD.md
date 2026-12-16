@@ -80,7 +80,7 @@ Sovereign is a unified, local-first consumer defense software suite designed to 
 
 ### A.1 Launch cost constraint: $0
 The $50 one-time price stays, but launching must cost the founder $0 up front:
-- **Payments:** a merchant-of-record or payment processor with no monthly fee (e.g. Lemon Squeezy or Stripe Payment Links), paid only as a per-sale percentage.
+- **Payments:** a merchant-of-record or payment processor with no monthly fee (e.g. Polar, Paddle or Stripe Payment Links; Lemon Squeezy closed sign-ups and stops processing payments on March 31, 2027), paid only as a per-sale percentage.
 - **Distribution:** GitHub Releases for desktop installers; Chrome Web Store needs a one-time $5 developer fee, so ship the extension as a downloadable/unpacked build or via Edge Add-ons/Firefox AMO (free) until revenue covers it.
 - **Licensing:** offline-verifiable license keys (Ed25519-signed payload, public key embedded in the app). No license server.
 - **No servers of any kind.** Website on GitHub Pages. No paid code signing at launch (document the macOS Gatekeeper / Windows SmartScreen workaround; add signing once revenue covers it).
