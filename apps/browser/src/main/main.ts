@@ -76,6 +76,7 @@ let nextTabId = 1
 let panelOpen = false
 let panelPillar = "truth"
 let toast: string | null = null
+let coreError: string | null = null
 
 let trusted = new Set<string>()
 type Sub = { id: string; service_name: string; login_url: string; billing_url: string | null; status: string }
@@ -133,7 +134,7 @@ function browserState() {
     focusActive: focus.state().active,
     panelOpen,
     panelPillar,
-    toast,
+    toast: toast ?? coreError,
   }
 }
 
@@ -680,6 +681,8 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
+  // Present as plain Chrome: sites (Google sign-in in particular) refuse or CAPTCHA "Electron" agents.
+  app.userAgentFallback = app.userAgentFallback.replace(/ (Sovereign|sovereign|@sovereign\/browser)\/\S+/g, "").replace(/ Electron\/\S+/, "")
   settingsFile = new JsonFile(userDir(), "browser-settings.json", DEFAULT_SETTINGS)
   settings = sanitizeSettings(settingsFile.get())
   focus = new FocusShield(userDir(), (_s, cameUp) => onFocusChange(cameUp))
@@ -700,14 +703,16 @@ app.whenReady().then(async () => {
   focus.start()
   createWindow()
 
+  setInterval(() => void refreshTrusted(), 60_000)
   try {
     await core.start()
     await Promise.all([refreshTrusted(), refreshSubs()])
   } catch (e) {
     console.error(e)
-    showToast(`Sovereign core is not running: ${(e as Error).message}`)
+    coreError = (e as Error).message
+    // Browsing still works; the tab strip and each pillar say why Sovereign is unavailable.
+    pushState()
   }
-  setInterval(() => void refreshTrusted(), 60_000)
 })
 
 app.on("window-all-closed", () => app.quit())

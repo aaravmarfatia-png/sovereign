@@ -12,6 +12,22 @@ use crate::{commands, db, importer, models, subkill, sync, vault, AppState};
 /// Pushes an event to whatever UI is attached (Tauri `emit`, or a stdout frame).
 pub type Emit = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
 
+/// Shown when another Sovereign process already owns the data folder.
+pub const ALREADY_OPEN: &str = "Sovereign is already open (the desktop app or Sovereign Browser). Close it first: both share one library and must not run their workers twice.";
+
+/// Holds an exclusive lock on `data_dir/.lock` for the life of the process, so
+/// the desktop app and the browser never run two SubKill queues, vault inboxes
+/// or library watchers over the same data. The native host doesn't boot and
+/// isn't affected.
+fn lock_data_dir(data_dir: &std::path::Path) -> anyhow::Result<std::fs::File> {
+    let f = std::fs::OpenOptions::new().create(true).write(true).truncate(false).open(data_dir.join(".lock"))?;
+    match f.try_lock() {
+        Ok(()) => Ok(f),
+        Err(std::fs::TryLockError::WouldBlock) => Err(anyhow::anyhow!(ALREADY_OPEN)),
+        Err(std::fs::TryLockError::Error(e)) => Err(e.into()),
+    }
+}
+
 pub struct BootOptions {
     pub data_dir: PathBuf,
     /// SubKill runner executable (sidecar or the official Node binary).
@@ -34,6 +50,7 @@ fn emit_json<T: serde::Serialize>(emit: &Emit, name: &str, value: &T) {
 pub async fn boot(opts: BootOptions) -> anyhow::Result<AppState> {
     let BootOptions { data_dir, runner, runner_script, bridge, emit } = opts;
     std::fs::create_dir_all(&data_dir)?;
+    let lock = lock_data_dir(&data_dir)?;
     let db_path = data_dir.join(db::DB_FILE);
     if Some(&db_path) != db::default_db_path().as_ref() {
         tracing::warn!(path = %db_path.display(), "data dir differs from native host's; extension search will not find this DB");
@@ -97,6 +114,7 @@ pub async fn boot(opts: BootOptions) -> anyhow::Result<AppState> {
         vault,
         watcher: std::sync::Mutex::new(watcher),
         emit,
+        _lock: lock,
     })
 }
 

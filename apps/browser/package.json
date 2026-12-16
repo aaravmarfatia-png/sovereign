@@ -8,8 +8,8 @@
   "scripts": {
     "core:build": "cargo build --manifest-path ../desktop/src-tauri/Cargo.toml --bin sovereign-core",
     "build": "node build.mjs",
-    "start": "electron .",
-    "dev": "pnpm core:build && node build.mjs && electron .",
+    "start": "node ensure-electron.mjs && electron .",
+    "dev": "pnpm core:build && node ensure-electron.mjs && node build.mjs && electron .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test test/*.test.ts"
   },

@@ -78,16 +78,24 @@ async fn run() -> anyhow::Result<()> {
     let emit: Emit = Arc::new(move |name: &str, payload: Value| {
         let _ = event_tx.send(json!({ "event": name, "payload": payload }));
     });
-    let state = Arc::new(
-        core::boot(BootOptions {
-            data_dir,
-            runner,
-            runner_script: env_path("SOVEREIGN_SUBKILL_SCRIPT").filter(|p| p.is_file()),
-            bridge: BridgeStatus { host_path: None, manifests: Vec::new() },
-            emit,
-        })
-        .await?,
-    );
+    let booted = core::boot(BootOptions {
+        data_dir,
+        runner,
+        runner_script: env_path("SOVEREIGN_SUBKILL_SCRIPT").filter(|p| p.is_file()),
+        bridge: BridgeStatus { host_path: None, manifests: Vec::new() },
+        emit,
+    })
+    .await;
+    let state = match booted {
+        Ok(s) => Arc::new(s),
+        Err(e) => {
+            // Tell the browser why, so it can show it instead of restarting us in a loop.
+            let _ = tx.send(json!({ "event": "core-error", "payload": { "message": e.to_string() } }));
+            let _ = tx.send(Value::Null);
+            let _ = writer.join();
+            return Err(e);
+        }
+    };
     let _ = tx.send(json!({ "event": "core-ready", "payload": { "version": env!("CARGO_PKG_VERSION") } }));
 
     // stdin is read on a plain thread; EOF (browser quit) ends the process.

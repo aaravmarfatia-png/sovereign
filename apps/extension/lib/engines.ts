@@ -45,9 +45,15 @@ const google: Engine = {
       let url = toUrl(a?.getAttribute("href"))
       if (!a || !url) continue
       if (url.hostname.endsWith("google.com") && url.pathname === "/url") url = toUrl(url.searchParams.get("q") ?? url.searchParams.get("url"))
-      if (!url || url.hostname.endsWith("google.com")) continue
       const container = (a.closest(".MjjYud") ?? a.closest(".g") ?? a.closest("[data-hveid]") ?? a.parentElement) as HTMLElement | null
       if (!container || seen.has(container)) continue
+      // Late-2026 markup links through opaque /goto?url=… redirects: read the displayed address
+      // ("https://doc.rust-lang.org › book › …") instead. Results without one stay unmarked.
+      if (!url || url.hostname.endsWith("google.com")) {
+        const cite = container.querySelector("cite")?.textContent?.trim().split(/\s|›/)[0]
+        url = cite && /^https?:\/\//i.test(cite) ? toUrl(cite) : null
+      }
+      if (!url || url.hostname.endsWith("google.com")) continue
       seen.add(container)
       out.push({ container, url })
     }

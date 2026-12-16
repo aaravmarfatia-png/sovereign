@@ -43,6 +43,8 @@ pub struct AppState {
     pub watcher: std::sync::Mutex<Option<sync::Watcher>>,
     /// Sends events to the attached UI (Tauri window or the browser sidecar's stdout).
     pub emit: core::Emit,
+    /// Exclusive lock on the data folder (see `core::ALREADY_OPEN`); released on exit.
+    pub _lock: std::fs::File,
 }
 
 impl AppState {
@@ -121,7 +123,14 @@ pub fn run() -> anyhow::Result<()> {
                 bridge: register_native_host(),
                 emit,
             };
-            let state = tauri::async_runtime::block_on(core::boot(opts))?;
+            let state = match tauri::async_runtime::block_on(core::boot(opts)) {
+                Ok(s) => s,
+                Err(e) => {
+                    use tauri_plugin_dialog::DialogExt;
+                    app.dialog().message(e.to_string()).title("Sovereign").blocking_show();
+                    return Err(e.into());
+                }
+            };
             app.manage(state);
             Ok(())
         })

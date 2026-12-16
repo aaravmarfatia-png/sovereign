@@ -48,7 +48,7 @@ export type BrowserSettings = {
 export const DEFAULT_SETTINGS: BrowserSettings = {
   searchEngine: "google",
   dimUntrusted: true,
-  autoIndex: true,
+  autoIndex: false, // opt-in, as in the extension
   vaultDownloads: true,
   sidebar: false,
 }

@@ -19,8 +19,8 @@ for users: [docs/INSTALL.md](docs/INSTALL.md).
 A Chromium browser with the five pillars built in, no extension needed:
 
 - **Truth Lens:** Verified Human Results panel on Google/Bing, trusted results marked and
-  untrusted ones dimmed, a `✓ trusted` badge in the address bar, pages you read on trusted
-  sites auto-indexed, and live local results on the new tab page.
+  untrusted ones dimmed, a `✓ trusted` badge in the address bar, optional auto-indexing of
+  pages you read on trusted sites (off by default), and live local results on the new tab page.
 - **SubKill:** opening a site you track shows "Cancel <service>?" in the toolbar; the sidebar
   runs the same cancellation queue and Playwright runner as the desktop app.
 - **Focus Shield:** enforced on the browser's own network stack (redirect to the 100-character
@@ -39,6 +39,9 @@ desktop React views unchanged; their Tauri imports resolve to shims over the Ele
 pnpm browser      # builds sovereign-core + the browser, then launches it
 ```
 
+The browser and the desktop app share one data folder and lock it: only one of them can
+run at a time (the other explains why). The extension's native host is unaffected.
+
 Shortcuts: ⌘T/⌘W/⌘L tabs and address bar, ⇧⌘S sidebar, ⇧⌘1–5 pillars, ⌘, settings.
 
 ## Develop
@@ -50,7 +53,7 @@ pnpm ext:build    # extension → apps/extension/build/chrome-mv3-prod (load unp
 pnpm build        # release: official Node sidecar, release host, installers
 ```
 
-Needs Rust ≥ 1.85, Node ≥ 22.18, pnpm 11; Google Chrome for SubKill; Tesseract for image OCR.
+Needs Rust ≥ 1.89, Node ≥ 22.18, pnpm 11; Google Chrome for SubKill; Tesseract for image OCR.
 
 ## Test
 

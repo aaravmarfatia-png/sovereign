@@ -42,6 +42,8 @@ export class Core {
   private listeners = new Set<Listener>()
   private ready: Promise<void> | null = null
   private stopping = false
+  /** Set when the core refused to boot (e.g. the desktop app holds the data folder). */
+  fatal: string | null = null
 
   constructor(private readonly bin: { core: string; runner?: string; runnerScript?: string }) {}
 
@@ -64,15 +66,17 @@ export class Core {
       this.child = child
       child.stderr.on("data", (d: Buffer) => process.stderr.write(`[core] ${d}`))
       child.on("error", (e) => reject(e))
+      let booted = false
       child.on("exit", (code) => {
         this.child = null
         this.ready = null
+        if (!booted) reject(new Error(this.fatal ?? `Sovereign core exited during startup (${code ?? "signal"})`))
         for (const [, p] of this.pending) {
           clearTimeout(p.timer)
           p.reject({ kind: "sidecar", message: `Sovereign core exited (${code ?? "signal"})` })
         }
         this.pending.clear()
-        if (!this.stopping) {
+        if (!this.stopping && booted && !this.fatal) {
           console.error(`[core] exited with ${code}; restarting in 1s`)
           setTimeout(() => void this.start().catch((e) => console.error("[core] restart failed", e)), 1000)
         }
@@ -86,7 +90,11 @@ export class Core {
           return
         }
         if (typeof msg.event === "string") {
-          if (msg.event === "core-ready") resolve()
+          if (msg.event === "core-ready") {
+            booted = true
+            resolve()
+          }
+          if (msg.event === "core-error") this.fatal = String((msg.payload as { message?: unknown } | undefined)?.message ?? "core failed to start")
           for (const l of this.listeners) l(msg.event, msg.payload)
           return
         }
@@ -102,7 +110,12 @@ export class Core {
   }
 
   async call<T = unknown>(method: string, args: Record<string, unknown> = {}): Promise<T> {
-    await this.start()
+    if (this.fatal) throw { kind: "sidecar", message: this.fatal } satisfies CoreError
+    try {
+      await this.start()
+    } catch (e) {
+      throw { kind: "sidecar", message: (e as Error).message } satisfies CoreError
+    }
     const child = this.child
     if (!child) throw { kind: "sidecar", message: "Sovereign core is not running" } satisfies CoreError
     const id = this.nextId++
