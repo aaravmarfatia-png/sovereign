@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@tauri-apps/api/core": ["src/renderer/shim/core.ts"],
+      "@tauri-apps/api/event": ["src/renderer/shim/event.ts"],
+      "@tauri-apps/api/webview": ["src/renderer/shim/webview.ts"],
+      "@tauri-apps/plugin-dialog": ["src/renderer/shim/dialog.ts"],
+      "@tauri-apps/plugin-opener": ["src/renderer/shim/opener.ts"],
+      "@/*": ["../desktop/src/*"]
+    }
+  },
+  "include": ["src", "test", "vite.config.ts", "../desktop/src/views", "../desktop/src/lib"]
+}

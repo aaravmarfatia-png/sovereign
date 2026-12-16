@@ -62,12 +62,12 @@ pub const IMPORT_EVENT: &str = "truth-import";
 
 /// Starts a background import; progress arrives as `truth-import` events.
 #[tauri::command]
-pub async fn truth_import_start(
-    app: tauri::AppHandle,
-    state: State<'_, AppState>,
-    spec: crate::importer::ImportSpec,
-) -> AppResult<()> {
-    use tauri::{Emitter, Manager};
+pub async fn truth_import_start(state: State<'_, AppState>, spec: crate::importer::ImportSpec) -> AppResult<()> {
+    import_start(&state, spec).await
+}
+
+/// Shared with the browser sidecar (core_rpc).
+pub async fn import_start(state: &AppState, spec: crate::importer::ImportSpec) -> AppResult<()> {
     crate::license::require(&state.db, crate::license::Feature::TruthImport).await?;
 
     let token = tokio_util::sync::CancellationToken::new();
@@ -78,14 +78,13 @@ pub async fn truth_import_start(
         }
         *slot = Some(token.clone());
     }
+    let (db, http, sink) = (state.db.clone(), state.http.clone(), state.emit.clone());
     tauri::async_runtime::spawn(async move {
-        let state = app.state::<AppState>();
-        let emit = |p: &crate::importer::ImportProgress| {
-            if let Err(e) = app.emit(IMPORT_EVENT, p) {
-                tracing::warn!(error = %e, "emit import progress");
-            }
+        let emit = |p: &crate::importer::ImportProgress| match serde_json::to_value(p) {
+            Ok(v) => sink(IMPORT_EVENT, v),
+            Err(e) => tracing::warn!(error = %e, "serialize import progress"),
         };
-        let summary = crate::importer::run(&state.db, &state.http, spec, token.clone(), emit).await;
+        let summary = crate::importer::run(&db, &http, spec, token.clone(), emit).await;
         tracing::info!(?summary, "import finished");
         token.cancel(); // marks the slot free
     });
@@ -214,6 +213,10 @@ fn synced_by(dir: &std::path::Path) -> Option<&'static str> {
 
 #[tauri::command]
 pub fn library_info(state: State<'_, AppState>) -> LibraryInfo {
+    info(&state)
+}
+
+pub fn info(state: &AppState) -> LibraryInfo {
     let dir = state.library.dir();
     let watching = state.watcher.lock().map(|w| w.is_some()).unwrap_or(false);
     LibraryInfo { synced_by: synced_by(&dir), dir: dir.display().to_string(), watching }
@@ -221,7 +224,12 @@ pub fn library_info(state: State<'_, AppState>) -> LibraryInfo {
 
 /// Moves the library into `dir` (chosen with the native folder picker).
 #[tauri::command]
-pub async fn library_move(app: tauri::AppHandle, state: State<'_, AppState>, dir: String) -> AppResult<LibraryInfo> {
+pub async fn library_move(state: State<'_, AppState>, dir: String) -> AppResult<LibraryInfo> {
+    move_library(&state, dir).await
+}
+
+/// Shared with the browser sidecar (core_rpc).
+pub async fn move_library(state: &AppState, dir: String) -> AppResult<LibraryInfo> {
     crate::license::require(&state.db, crate::license::Feature::LibrarySync).await?;
     let path = std::path::PathBuf::from(&dir);
     // Keep the folder tidy: a "Sovereign" subfolder unless the user picked one.
@@ -234,12 +242,12 @@ pub async fn library_move(app: tauri::AppHandle, state: State<'_, AppState>, dir
     if let Err(e) = state.vault.rescan().await {
         tracing::warn!(error = %e, "vault rescan after move");
     }
-    let watcher = crate::start_watcher(&app, &state.library, &state.vault);
+    let watcher = crate::core::start_watcher(state.emit.clone(), &state.library, &state.vault);
     {
         let mut w = state.watcher.lock().map_err(|_| AppError::Invalid("watcher lock poisoned".into()))?;
         *w = watcher;
     }
-    Ok(library_info(state))
+    Ok(info(state))
 }
 
 #[tauri::command]

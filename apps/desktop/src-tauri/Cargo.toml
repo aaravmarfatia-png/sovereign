@@ -2,7 +2,7 @@
 name = "sovereign"
 version = "1.0.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.89"  # std File::try_lock
 default-run = "sovereign"
 
 [lib]
@@ -60,6 +60,10 @@ base64 = "0.22"
 [[bin]]
 name = "sovereign-host"
 path = "src/bin/sovereign-host.rs"
+
+[[bin]]
+name = "sovereign-core"
+path = "src/bin/sovereign-core.rs"
 
 [dev-dependencies]
 tempfile = "3"

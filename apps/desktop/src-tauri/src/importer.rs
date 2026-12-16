@@ -253,7 +253,7 @@ async fn hacker_news(
             }
             let url = format!("https://news.ycombinator.com/item?id={}", hit.object_id);
             p.record(truth_lens::index_page(pool, &url, &title, &clip(body, MAX_BODY), false).await);
-            if p.fetched % 10 == 0 {
+            if p.fetched.is_multiple_of(10) {
                 report(p);
             }
         }

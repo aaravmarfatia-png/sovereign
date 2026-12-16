@@ -1,7 +1,9 @@
 // Pillar modules beyond Truth Lens are added in later phases.
 #![allow(dead_code)]
 
-mod commands;
+pub mod commands;
+pub mod core;
+pub mod core_rpc;
 pub mod credentials;
 pub mod db;
 pub mod error;
@@ -39,6 +41,10 @@ pub struct AppState {
     pub vault: vault::Vault,
     /// Keeps the library folder watcher alive; replaced when the folder moves.
     pub watcher: std::sync::Mutex<Option<sync::Watcher>>,
+    /// Sends events to the attached UI (Tauri window or the browser sidecar's stdout).
+    pub emit: core::Emit,
+    /// Exclusive lock on the data folder (see `core::ALREADY_OPEN`); released on exit.
+    pub _lock: std::fs::File,
 }
 
 impl AppState {
@@ -51,34 +57,6 @@ impl AppState {
                 tracing::warn!(error = %e, "library export failed");
             }
         });
-    }
-}
-
-/// Starts watching the library folder; changes from other devices are imported
-/// and announced to the UI as `library-changed`.
-pub fn start_watcher(app: &tauri::AppHandle, lib: &sync::Library, vault: &vault::Vault) -> Option<sync::Watcher> {
-    let handle = app.clone();
-    let vault = vault.clone();
-    let on_change: std::sync::Arc<dyn Fn(sync::ImportReport, bool, Vec<std::path::PathBuf>) + Send + Sync> =
-        std::sync::Arc::new(move |report, notes, inbox| {
-            use tauri::Emitter;
-            if !inbox.is_empty() {
-                vault.enqueue(inbox, vault::Source::Move);
-            }
-            if report.files.is_empty() && !notes {
-                return;
-            }
-            let payload = serde_json::json!({ "files": report.files, "notes": notes });
-            if let Err(e) = handle.emit(commands::LIBRARY_EVENT, payload) {
-                tracing::warn!(error = %e, "emit library change");
-            }
-        });
-    match lib.watch(on_change) {
-        Ok(w) => Some(w),
-        Err(e) => {
-            tracing::warn!(error = %e, "library watcher not running; changes from other devices load on restart");
-            None
-        }
     }
 }
 
@@ -126,24 +104,15 @@ pub fn run() -> anyhow::Result<()> {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
         .setup(|app| {
-            let data_dir = app.path().app_data_dir()?;
-            std::fs::create_dir_all(&data_dir)?;
-            let db_path = data_dir.join(db::DB_FILE);
-            if Some(&db_path) != db::default_db_path().as_ref() {
-                tracing::warn!(path = %db_path.display(), "app data dir differs from native host's; extension search will not find this DB");
-            }
-            let pool = tauri::async_runtime::block_on(db::connect(&db_path))?;
-            tracing::info!(path = %db_path.display(), "database ready");
-            let bridge = register_native_host();
-
-            let interrupted = tauri::async_runtime::block_on(subkill::recover_interrupted(&pool))?;
-            if interrupted > 0 {
-                tracing::warn!(interrupted, "marked interrupted SubKill jobs as failed");
-            }
-            let creds = CredentialStore::default();
-            let subkill_rt = subkill::Runtime {
-                pool: pool.clone(),
-                creds: std::sync::Arc::new(creds.clone()),
+            let handle = app.handle().clone();
+            let emit: core::Emit = std::sync::Arc::new(move |name: &str, payload: serde_json::Value| {
+                use tauri::Emitter;
+                if let Err(e) = handle.emit(name, payload) {
+                    tracing::warn!(error = %e, event = name, "emit");
+                }
+            });
+            let opts = core::BootOptions {
+                data_dir: app.path().app_data_dir()?,
                 runner: sidecar_path("subkill-runner")?,
                 runner_script: app
                     .path()
@@ -151,55 +120,18 @@ pub fn run() -> anyhow::Result<()> {
                     .ok()
                     .map(|d| d.join("subkill-runner-app").join("runner.mjs"))
                     .filter(|p| p.is_file()),
-                data_dir: data_dir.join("subkill"),
-                wake: std::sync::Arc::new(tokio::sync::Notify::new()),
+                bridge: register_native_host(),
+                emit,
             };
-            let library = tauri::async_runtime::block_on(sync::Library::open(pool.clone(), data_dir.join("Library")))?;
-            tracing::info!(path = %library.dir().display(), "library ready");
-            let vault_handle = app.handle().clone();
-            let vault = vault::Vault::start(pool.clone(), library.clone(), std::sync::Arc::new(move |doc| {
-                use tauri::Emitter;
-                if let Err(e) = vault_handle.emit(commands::VAULT_EVENT, doc) {
-                    tracing::warn!(error = %e, "emit vault doc");
+            let state = match tauri::async_runtime::block_on(core::boot(opts)) {
+                Ok(s) => s,
+                Err(e) => {
+                    use tauri_plugin_dialog::DialogExt;
+                    app.dialog().message(e.to_string()).title("Sovereign").blocking_show();
+                    return Err(e.into());
                 }
-            }));
-            let rescan = vault.clone();
-            tauri::async_runtime::spawn(async move {
-                if let Err(e) = rescan.rescan().await {
-                    tracing::warn!(error = %e, "vault rescan failed");
-                }
-            });
-            let watcher = start_watcher(app.handle(), &library, &vault);
-
-            let handle = app.handle().clone();
-            let export_lib = library.clone();
-            let listener: subkill::JobListener = std::sync::Arc::new(move |job| {
-                use tauri::Emitter;
-                if let Err(e) = handle.emit(commands::SUBKILL_EVENT, job) {
-                    tracing::warn!(error = %e, "emit subkill job");
-                }
-                if matches!(job.status, models::JobStatus::Succeeded | models::JobStatus::Failed | models::JobStatus::NeedsUser) {
-                    let lib = export_lib.clone();
-                    tauri::async_runtime::spawn(async move {
-                        if let Err(e) = lib.export().await {
-                            tracing::warn!(error = %e, "library export failed");
-                        }
-                    });
-                }
-            });
-            tauri::async_runtime::spawn(subkill::worker(subkill_rt.clone(), listener));
-
-            app.manage(AppState {
-                db: pool,
-                creds,
-                bridge,
-                http: importer::http_client()?,
-                import: std::sync::Mutex::new(None),
-                subkill: subkill_rt,
-                library,
-                vault,
-                watcher: std::sync::Mutex::new(watcher),
-            });
+            };
+            app.manage(state);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
