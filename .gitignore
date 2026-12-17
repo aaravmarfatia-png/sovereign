@@ -11,3 +11,5 @@ dist/
 services/subkill-runner/dist-app/
 apps/desktop/src-tauri/binaries/sovereign-host-*
 *.tsbuildinfo
+apps/browser/staging/
+apps/browser/release/

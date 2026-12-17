@@ -1,0 +1,45 @@
+# Packages Sovereign Browser. Run `pnpm --filter @sovereign/browser package` (or `pnpm browser:build`
+# from the repo root); installers land in apps/browser/release/.
+appId: app.sovereign.browser
+productName: Sovereign Browser
+artifactName: Sovereign-Browser-${version}-${os}-${arch}.${ext}
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+  - "!after-pack.cjs"
+# Native core + SubKill runner, staged by stage.mjs. Found at runtime via process.resourcesPath.
+extraResources:
+  - from: staging
+    to: .
+    filter: ["**/*"]
+asar: true
+afterPack: after-pack.cjs
+
+mac:
+  target: dmg
+  category: public.app-category.productivity
+  icon: icons/icon.icns
+  # No Apple Developer ID yet: ad-hoc sign so Apple Silicon will run it. Users right-click > Open once.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+dmg:
+  title: Sovereign Browser
+
+win:
+  target: nsis
+  icon: icons/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: Sovereign Browser
+
+linux:
+  target: [AppImage, deb]
+  category: Network
+  icon: icons/icon.png
+  executableName: sovereign-browser
+  maintainer: Sovereign <sovereign@users.noreply.github.com>
+  synopsis: Chromium with Truth Lens, SubKill, Focus Shield and Life Vault built in
