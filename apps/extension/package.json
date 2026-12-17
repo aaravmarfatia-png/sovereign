@@ -1,7 +1,7 @@
 {
   "name": "@sovereign/extension",
   "displayName": "Sovereign",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Truth Lens search panel and Focus Shield blocker. Talks only to the local Sovereign app.",
   "scripts": {
