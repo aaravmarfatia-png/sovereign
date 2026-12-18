@@ -16,14 +16,15 @@ import {
   type VaultDocument,
   type VaultStatus,
 } from "@/lib/ipc"
+import { Hints } from "@/lib/Keys"
 
 const field = "border border-neutral-700 bg-neutral-900 px-2 py-0.5 outline-none focus:border-neutral-400"
 const statusColor: Record<VaultDocument["status"], string> = {
   pending: "text-neutral-500",
-  processing: "text-yellow-400",
-  filed: "text-green-500",
-  needs_review: "text-orange-400",
-  failed: "text-red-400",
+  processing: "text-warn",
+  filed: "text-ok",
+  needs_review: "text-warn",
+  failed: "text-bad",
 }
 const label = (t: DocType) => t.replace(/_/g, " ")
 
@@ -69,7 +70,7 @@ export function Vault() {
         else if (p.type === "drop") {
           setOver(false)
           vaultApi.ingest(p.paths).then(
-            (n) => setNote(`${n} file(s) queued: originals are left where they were`),
+            (n) => setNote(`${n} ${n === 1 ? "file" : "files"} queued, originals left where they were`),
             (e) => setError(errorMessage(e)),
           )
         }
@@ -95,7 +96,7 @@ export function Vault() {
         case "e": case "Enter": if (d) setEditing(d); break
         case "r": if (d) vaultApi.reveal(d.id).catch((err) => setError(errorMessage(err))); break
         case "t": if (d) { if (text !== null) setText(null); else vaultApi.text(d.id).then(setText, (err) => setError(errorMessage(err))) } break
-        case "R": void vaultApi.rescan().then((n) => setNote(`rescan: ${n} file(s) queued`)); break
+        case "R": void vaultApi.rescan().then((n) => setNote(`rescan: ${n} ${n === 1 ? "file" : "files"} queued`)); break
         case "x":
           if (!d) break
           if (armed) { void vaultApi.forget(d.id).then(reload); setArmed(false) } else { setArmed(true); e.preventDefault(); return }
@@ -113,14 +114,15 @@ export function Vault() {
   const cur = docs[sel]
 
   return (
-    <div className={`flex h-full flex-col ${over ? "outline outline-2 -outline-offset-4 outline-green-600" : ""}`}>
-      <nav className="flex gap-4 border-b border-neutral-800 px-3 py-1.5 text-neutral-500">
+    <div className={`flex h-full flex-col ${over ? "outline outline-2 -outline-offset-4 outline-ok" : ""}`}>
+      <nav className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 border-b border-neutral-800 px-3 py-2 text-neutral-500">
         <span className="text-neutral-300">Life Vault</span>
-        <span>drop files anywhere · / search · e fix fields · t text · r reveal · R rescan · x x forget</span>
-        {error && <span className="ml-auto truncate text-red-400">{error}</span>}
+        <Hints items={[["/", "search"], ["e", "fix fields"], ["t", "text"], ["r", "reveal"], ["R", "rescan"], ["x x", "forget"]]} />
+        <span className="text-neutral-500">or drop files anywhere</span>
+        {error && <span className="ml-auto truncate text-bad">{error}</span>}
       </nav>
       {status && !status.tesseract && (
-        <p className="border-b border-neutral-800 px-3 py-1 text-orange-400">
+        <p className="border-b border-neutral-800 px-3 py-1 text-warn">
           Tesseract OCR not found, so images will wait in Review. Install it (macOS: brew install tesseract) and press R. PDFs with a text layer work without it.
         </p>
       )}
@@ -128,37 +130,38 @@ export function Vault() {
       <div className="flex items-center gap-2 px-3 pt-2">
         <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && e.currentTarget.blur()}
           placeholder="search document text" className={`${field} w-full`} />
-        <span className="shrink-0 text-neutral-500">{docs.length} docs{review > 0 && <span className="text-orange-400"> · {review} to review</span>}</span>
+        <span className="shrink-0 text-neutral-500">{docs.length} docs{review > 0 && <span className="text-warn"> · {review} to review</span>}</span>
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3">
-        <table className="w-full border-collapse">
+        <table className="w-full table-fixed border-collapse tabular-nums [&_td]:px-2 [&_th]:px-2">
+          <colgroup><col className="w-[13ch]" /><col className="w-[16ch]" /><col className="w-[14ch]" /><col /><col className="w-[18ch]" /></colgroup>
           <thead className="text-left text-neutral-500">
             <tr>
-              <th className="px-2 font-normal">date</th><th className="font-normal">type</th>
-              <th className="text-right font-normal">amount</th><th className="px-2 font-normal">file</th><th className="font-normal">status</th>
+              <th className="font-normal">date</th><th className="font-normal">type</th>
+              <th className="text-right font-normal">amount</th><th className="font-normal">filed as</th><th className="font-normal">status</th>
             </tr>
           </thead>
           <tbody ref={body}>
             {docs.map((d, i) => (
               <tr key={d.id} onClick={() => { setSel(i); setText(null) }} onDoubleClick={() => setEditing(d)} className={i === sel ? "bg-neutral-900" : ""}>
-                <td className={`border-l-2 px-2 ${i === sel ? "border-green-500" : "border-transparent"}`}>{d.doc_date ?? "—"}</td>
+                <td className={`border-l-2 ${i === sel ? "border-ok" : "border-transparent"}`}>{d.doc_date ?? "—"}</td>
                 <td>{label(d.doc_type)}</td>
                 <td className="text-right">{d.amount_minor !== null ? money(d.amount_minor, d.currency ?? "USD") : ""}</td>
-                <td className="max-w-0 truncate px-2" title={d.stored_path}>{fileName(d.stored_path)}</td>
-                <td className={statusColor[d.status]}>
+                <td className="truncate text-neutral-100" title={d.stored_path}>{fileName(d.stored_path)}</td>
+                <td className={`truncate ${statusColor[d.status]}`}>
                   {d.status.replace("_", " ")}
-                  {armed && i === sel && <span className="ml-1 text-red-400">x again (file stays on disk)</span>}
+                  {armed && i === sel && <span className="ml-1 text-bad">x again (file stays on disk)</span>}
                 </td>
               </tr>
             ))}
             {docs.length === 0 && (
-              <tr><td colSpan={5} className="px-2 py-6 text-neutral-500">
+              <tr><td colSpan={5} className="py-6 whitespace-normal text-neutral-500">
                 {q ? "no matches" : "Drop bills, receipts and statements onto this window, or save them into Vault/Inbox in your library. They are read on this computer and renamed like 2026-04-15_Medical_Bill_USD150.00.pdf."}
               </td></tr>
             )}
           </tbody>
         </table>
-        {cur?.error && <p className="mt-2 px-2 text-orange-400">{cur.original_name}: {cur.error}</p>}
+        {cur?.error && <p className="mt-2 px-2 text-warn">{cur.original_name}: {cur.error}</p>}
         {text !== null && <pre className="mt-2 whitespace-pre-wrap border-t border-neutral-800 px-2 pt-2 text-neutral-400">{text || "(no text)"}</pre>}
       </div>
       <footer className="truncate border-t border-neutral-800 px-3 py-1 text-neutral-500">
@@ -196,7 +199,7 @@ function EditForm({ doc, onClose, onError }: { doc: VaultDocument; onClose: (sav
       <input className={`${field} w-24`} placeholder="amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
       <input className={`${field} w-14`} maxLength={3} value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })} />
       <button className="border border-neutral-700 px-2">file it</button>
-      <span className="text-neutral-500">enter saves and renames · esc cancels · a date is required to file</span>
+      <span className="flex gap-3 text-neutral-500"><Hints items={[["enter", "save and rename"], ["esc", "cancel"]]} /> a date is required to file</span>
     </form>
   )
 }

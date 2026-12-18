@@ -78,7 +78,7 @@ function NewTab() {
   return (
     <div className="mx-auto flex min-h-full max-w-2xl flex-col px-4 pt-[18vh]">
       <h1 className="text-lg text-neutral-100">Sovereign</h1>
-      <p className="text-neutral-600">Search your verified-human index as you type. Enter searches the web.</p>
+      <p className="text-neutral-500">Search your verified-human index as you type. Enter searches the web.</p>
       <input
         ref={input}
         value={q}
@@ -97,11 +97,11 @@ function NewTab() {
             go(h ? h.url : q)
           }
         }}
-        className="mt-4 w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-base text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-neutral-500"
+        className="mt-4 w-full rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-base text-neutral-100 outline-none placeholder:text-neutral-500 focus:border-neutral-500"
       />
       {hits.length > 0 && (
         <section className="mt-3">
-          <h2 className="text-xs text-green-500">Verified Human Results · local</h2>
+          <h2 className="text-xs text-ok">Verified Human Results · local</h2>
           <ol className="mt-1">
             {hits.map((h, i) => (
               <li key={h.id}>
@@ -113,9 +113,9 @@ function NewTab() {
                   }}
                   className={`block rounded px-2 py-1.5 ${i === sel ? "bg-neutral-800" : "hover:bg-neutral-900"}`}
                 >
-                  <span className="text-neutral-100">{h.title || h.url}</span> <span className="text-xs text-green-600">{h.domain}</span>
+                  <span className="text-neutral-100">{h.title || h.url}</span> <span className="text-xs text-ok">{h.domain}</span>
                   <span className="block truncate text-xs text-neutral-500">
-                    {parts(h.snippet).map(([t, m], j) => (m ? <mark key={j} className="bg-green-950 text-neutral-200">{t}</mark> : <span key={j}>{t}</span>))}
+                    {parts(h.snippet).map(([t, m], j) => (m ? <mark key={j} className="bg-ok/20 text-neutral-200">{t}</mark> : <span key={j}>{t}</span>))}
                   </span>
                 </a>
               </li>
@@ -124,7 +124,7 @@ function NewTab() {
         </section>
       )}
       <div className="flex-1" />
-      <p className="py-6 text-xs text-neutral-600">{status.join(" · ")}</p>
+      <p className="py-6 text-xs text-neutral-500">{status.join(" · ")}</p>
     </div>
   )
 }

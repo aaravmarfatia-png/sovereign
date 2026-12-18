@@ -70,14 +70,14 @@ export function ImportTab() {
         </div>
       </form>
 
-      {err && <div className="text-red-400">{err}</div>}
+      {err && <div className="text-bad">{err}</div>}
       {progress && (
         <div className="border-t border-neutral-800 pt-2">
           <span className="text-neutral-300">{progress.source}</span>{" "}
           {progress.fetched} fetched · {progress.inserted} new · {progress.updated} updated · {progress.unchanged} unchanged · {progress.skipped} skipped
           {running && <button onClick={() => void api.importCancel()} className="ml-3 border border-neutral-600 px-2">cancel</button>}
           {progress.done && <span className="ml-2 text-neutral-500">{progress.cancelled ? "cancelled" : "done"}</span>}
-          {progress.error && <div className="text-red-400">{progress.error}</div>}
+          {progress.error && <div className="text-bad">{progress.error}</div>}
           {progress.note && <div className="text-neutral-500">{progress.note}</div>}
         </div>
       )}

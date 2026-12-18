@@ -40,9 +40,9 @@ export function Settings({ extra }: { extra?: ReactNode }) {
 
   return (
     <div className="h-full overflow-auto">
-      <nav className="flex gap-4 border-b border-neutral-800 px-3 py-1.5 text-neutral-500">
+      <nav className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 border-b border-neutral-800 px-3 py-2 text-neutral-500">
         <span className="text-neutral-300">Settings</span>
-        {error && <span className="ml-auto truncate text-red-400">{error}</span>}
+        {error && <span className="ml-auto truncate text-bad">{error}</span>}
       </nav>
       <Section title="Library">
         <p className="text-neutral-400">
@@ -56,7 +56,7 @@ export function Settings({ extra }: { extra?: ReactNode }) {
         <button className={`${btn} mt-1`} disabled={busy} onClick={() => void choose()}>
           {busy ? "moving…" : "choose folder…"}
         </button>
-        <p className="mt-1 text-neutral-600">Your notes and vault documents are copied there (the old folder is left in place as a backup). If the folder already has a Sovereign library from another computer, its files win.</p>
+        <p className="mt-1 text-neutral-500">Your notes and vault documents are copied there (the old folder is left in place as a backup). If the folder already has a Sovereign library from another computer, its files win.</p>
       </Section>
       <LicenseSection />
       <Section title="Focus Shield">
@@ -97,21 +97,21 @@ function LicenseSection() {
   return (
     <Section title="License">
       {st?.state === "licensed" && (
-        <p className="text-green-500">
+        <p className="text-ok">
           {TIERS.find((t) => t.id === st.license.tier)?.name ?? st.license.tier} license · {st.license.name} · issued {st.license.issued}{" "}
           <button className="ml-2 text-neutral-500 underline" onClick={() => void licenseApi.remove().then(licenseApi.status).then(setSt)}>remove</button>
         </p>
       )}
-      {st?.state === "evaluation" && <p>Evaluation: {st.days_left} day(s) left. Everything works.</p>}
+      {st?.state === "evaluation" && <p>Evaluation: {st.days_left} {st.days_left === 1 ? "day" : "days"} left, with everything switched on</p>}
       {st?.state === "expired" && (
-        <p className="text-orange-400">
+        <p className="text-warn">
           Evaluation over. Search, notes, Focus Shield, SubKill dry runs and your filed documents keep working.
         </p>
       )}
       <table className="mt-1 text-neutral-400">
         <tbody>
           {TIERS.map((t) => (
-            <tr key={t.id} className={st?.state === "licensed" && st.license.tier === t.id ? "text-green-500" : ""}>
+            <tr key={t.id} className={st?.state === "licensed" && st.license.tier === t.id ? "text-ok" : ""}>
               <td className="pr-3">{t.name}</td><td className="pr-3">{t.price} once</td><td>{t.adds}</td>
             </tr>
           ))}
@@ -124,7 +124,7 @@ function LicenseSection() {
           <button className={btn}>activate</button>
         </form>
       )}
-      <p className="mt-1 text-neutral-600">One-time prices, no subscription. To upgrade, paste the new key. Keys are checked on this computer; nothing is sent anywhere.</p>
+      <p className="mt-1 text-neutral-500">One-time prices, no subscription. To upgrade, paste the new key. Keys are checked on this computer; nothing is sent anywhere.</p>
       {msg && <p className="text-neutral-400">{msg}</p>}
     </Section>
   )

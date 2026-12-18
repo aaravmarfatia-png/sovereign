@@ -1,4 +1,13 @@
 @import "tailwindcss";
+
+/* One palette for every view (desktop app and Sovereign Browser).
+   Status colors: ok = done, warn = needs you, bad = error. Muted text is lifted to 4.5:1 on black. */
+@theme {
+  --color-ok: #4ade80;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+  --color-neutral-500: #8a8a8a;
+}
 /* The desktop app's views are reused here; let Tailwind see their classes. */
 @source "../../../desktop/src";
 

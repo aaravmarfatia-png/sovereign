@@ -45,12 +45,12 @@ function Panel() {
   const current = PILLARS.find((p) => p.id === pillar) ?? PILLARS[0]!
   return (
     <div className="flex h-full flex-col border-l border-neutral-800">
-      <nav className="flex shrink-0 flex-wrap gap-x-1 border-b border-neutral-800 px-1.5 py-1 text-neutral-500">
+      <nav className="flex shrink-0 flex-wrap gap-1 border-b border-neutral-800 p-1.5 text-neutral-500">
         {PILLARS.map((p) => (
           <button
             key={p.id}
             onClick={() => p.id !== current.id && void b.invoke("panel_toggle", { pillar: p.id })}
-            className={`px-1.5 py-0.5 ${p.id === current.id ? "text-neutral-100" : "hover:text-neutral-300"}`}
+            className={`flex h-7 items-center px-2 ${p.id === current.id ? "bg-neutral-900 text-neutral-100" : "hover:text-neutral-300"}`}
           >
             {p.label}
           </button>

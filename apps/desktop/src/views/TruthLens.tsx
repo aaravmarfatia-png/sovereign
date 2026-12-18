@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { ImportTab } from "@/views/ImportTab"
 import { api, isTypingTarget, LIBRARY_EVENT, snippetParts, type BridgeStatus } from "@/lib/ipc"
 import { useTruth } from "@/lib/truthStore"
+import { Hints, Key } from "@/lib/Keys"
 
 type Tab = "search" | "domains" | "import"
 
@@ -30,14 +31,14 @@ export function TruthLens() {
 
   return (
     <div className="flex h-full flex-col">
-      <nav className="flex gap-4 border-b border-neutral-800 px-3 py-1.5 text-neutral-500">
+      <nav className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 border-b border-neutral-800 px-3 py-2 text-neutral-500">
         <span className="text-neutral-300">Truth Lens</span>
         {(["search", "domains", "import"] as const).map((t, i) => (
-          <button key={t} onClick={() => setTab(t)} className={tab === t ? "text-neutral-100 underline" : ""}>
-            {i + 1}:{t}
+          <button key={t} onClick={() => setTab(t)} className={`flex h-6 items-center gap-1.5 px-1.5 ${tab === t ? "bg-neutral-900 text-neutral-100" : "hover:text-neutral-300"}`}>
+            <Key k={String(i + 1)} /> {t}
           </button>
         ))}
-        {error && <span className="ml-auto truncate text-red-400">{error}</span>}
+        {error && <span className="ml-auto truncate text-bad">{error}</span>}
       </nav>
       <div className="min-h-0 flex-1 overflow-auto">{tab === "search" ? <SearchTab /> : tab === "domains" ? <DomainsTab /> : <ImportTab />}</div>
       <BridgeFooter />
@@ -91,29 +92,31 @@ function SearchTab() {
           ref={input}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="search trusted index  (/ focus · ↑↓ select · enter open)"
+          placeholder="Search your trusted sites"
           className="w-full border border-neutral-700 bg-neutral-900 px-2 py-1 outline-none focus:border-neutral-400"
         />
-        <span className="w-20 shrink-0 text-right text-neutral-500">
-          {searchMs !== null && `${hits.length} · ${searchMs.toFixed(0)}ms`}
+        <span className="shrink-0 whitespace-nowrap text-right tabular-nums text-neutral-500">
+          {searchMs !== null && `${hits.length} ${hits.length === 1 ? "result" : "results"} · ${searchMs.toFixed(0)} ms`}
         </span>
       </div>
+      {!query.trim() && (
+        <p className="mt-2 text-neutral-500"><Hints items={[["/", "focus"], ["↑ ↓", "select"], ["enter", "open"]]} /></p>
+      )}
       <ol ref={list} tabIndex={-1} className="mt-2">
         {hits.map((h, i) => (
           <li
             key={h.id}
             onClick={() => setSel(i)}
             onDoubleClick={() => openSafe(h.url)}
-            className={`border-l-2 px-2 py-1 ${i === sel ? "border-green-500 bg-neutral-900" : "border-transparent"}`}
+            className={`border-l-2 px-2 py-1 ${i === sel ? "border-ok bg-neutral-900" : "border-transparent"}`}
           >
             <div className="flex gap-2">
               <span className="truncate text-neutral-100">{h.title || h.url}</span>
-              <span className="shrink-0 text-green-500">{h.domain}</span>
-              <span className="ml-auto shrink-0 text-neutral-600">{(-h.score).toFixed(2)}</span>
+              <span className="shrink-0 text-ok">{h.domain}</span>
             </div>
             <div className="line-clamp-2 text-neutral-400">
               {snippetParts(h.snippet).map(([t, m], j) =>
-                m ? <mark key={j} className="bg-green-900 text-neutral-100">{t}</mark> : <span key={j}>{t}</span>,
+                m ? <mark key={j} className="bg-ok/20 text-neutral-100">{t}</mark> : <span key={j}>{t}</span>,
               )}
             </div>
           </li>
@@ -183,7 +186,7 @@ function DomainsTab() {
           placeholder="a: add domain or URL, enter to save"
           className="w-80 border border-neutral-700 bg-neutral-900 px-2 py-1 outline-none focus:border-neutral-400"
         />
-        <span className="self-center text-neutral-500">j/k move · b block · +/- weight · x x delete</span>
+        <span className="self-center text-neutral-500"><Hints items={[["j k", "move"], ["b", "block"], ["+ -", "weight"], ["x x", "delete"]]} /></span>
       </form>
       <table className="mt-2 w-full border-collapse">
         <thead className="text-left text-neutral-500">
@@ -198,11 +201,11 @@ function DomainsTab() {
             <tr
               key={d.id}
               onClick={() => setSel(i)}
-              className={`${i === sel ? "bg-neutral-900" : ""} ${d.blocked ? "text-neutral-600 line-through" : ""}`}
+              className={`${i === sel ? "bg-neutral-900" : ""} ${d.blocked ? "text-neutral-500 line-through" : ""}`}
             >
-              <td className={`border-l-2 px-2 ${i === sel ? "border-green-500" : "border-transparent"}`}>
+              <td className={`border-l-2 px-2 ${i === sel ? "border-ok" : "border-transparent"}`}>
                 {d.domain}
-                {armed === d.id && <span className="ml-2 text-red-400 no-underline">press x again to delete</span>}
+                {armed === d.id && <span className="ml-2 text-bad no-underline">press x again to delete</span>}
               </td>
               <td>{d.source}</td>
               <td className="text-right">{d.trust_weight.toFixed(1)}</td>
@@ -224,7 +227,7 @@ function BridgeFooter() {
   return (
     <footer className="truncate border-t border-neutral-800 px-3 py-1 text-neutral-500">
       extension bridge: {s?.host_path ? `host at ${s.host_path}` : "host binary missing (run pnpm dev from repo root)"}
-      {s && s.manifests.length > 0 && ` · registered in ${s.manifests.length} browser(s)`}
+      {s && s.manifests.length > 0 && ` · registered in ${s.manifests.length} ${s.manifests.length === 1 ? "browser" : "browsers"}`}
     </footer>
   )
 }

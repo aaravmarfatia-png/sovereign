@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* One palette for every view (desktop app and Sovereign Browser).
+   Status colors: ok = done, warn = needs you, bad = error. Muted text is lifted to 4.5:1 on black. */
+@theme {
+  --color-ok: #4ade80;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+  --color-neutral-500: #8a8a8a;
+}
+
 /* No animations or transitions anywhere. */
 *, *::before, *::after { transition: none !important; animation: none !important; }
 :root { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }

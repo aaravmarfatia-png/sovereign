@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { errorMessage, isTypingTarget, libraryApi, LIBRARY_EVENT, type LibraryChange, type NoteMeta } from "@/lib/ipc"
+import { Hints } from "@/lib/Keys"
 
 const field = "border border-neutral-700 bg-neutral-900 px-2 py-0.5 outline-none focus:border-neutral-400"
 const SAVE_DELAY_MS = 400
@@ -120,10 +121,11 @@ export function Notes() {
 
   return (
     <div className="flex h-full flex-col">
-      <nav className="flex gap-4 border-b border-neutral-800 px-3 py-1.5 text-neutral-500">
+      <nav className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 border-b border-neutral-800 px-3 py-2 text-neutral-500">
         <span className="text-neutral-300">Notes</span>
-        <span>n new · j/k move · enter open · esc back to list · x x delete · plain .md files in your library</span>
-        {error && <span className="ml-auto truncate text-red-400">{error}</span>}
+        <Hints items={[["n", "new"], ["j k", "move"], ["enter", "open"], ["esc", "back to list"], ["x x", "delete"]]} />
+        <span className="text-neutral-500">plain .md files in your library</span>
+        {error && <span className="ml-auto truncate text-bad">{error}</span>}
       </nav>
       <div className="flex min-h-0 flex-1">
         <ul className="w-56 shrink-0 overflow-auto border-r border-neutral-800 py-1">
@@ -137,9 +139,9 @@ export function Notes() {
           )}
           {notes.map((n, i) => (
             <li key={n.name} onClick={() => { setSel(i); void openNote(n.name) }}
-              className={`truncate border-l-2 px-2 ${i === sel ? "border-green-500 bg-neutral-900" : "border-transparent"} ${open === n.name ? "text-neutral-100" : "text-neutral-400"}`}>
+              className={`truncate border-l-2 px-2 ${i === sel ? "border-ok bg-neutral-900" : "border-transparent"} ${open === n.name ? "text-neutral-100" : "text-neutral-400"}`}>
               {n.name}
-              {armed && i === sel && <span className="ml-1 text-red-400">x again</span>}
+              {armed && i === sel && <span className="ml-1 text-bad">x again</span>}
             </li>
           ))}
           {notes.length === 0 && !naming && <li className="px-2 text-neutral-500">no notes: press n</li>}
@@ -158,7 +160,7 @@ export function Notes() {
             />
           </div>
         ) : (
-          <div className="p-3 text-neutral-600">select a note</div>
+          <div className="p-3 text-neutral-500">select a note</div>
         )}
       </div>
     </div>

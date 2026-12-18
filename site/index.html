@@ -49,7 +49,40 @@
   th { color:var(--hi); font-weight:600; }
   td a { display:block; }
   tr.you td:first-child::after { content:"  ← your system"; color:var(--ok); }
-  kbd { border:1px solid var(--line); padding:0 5px; color:var(--hi); font-family: inherit; }
+  kbd { border:1px solid #3a3a3a; border-radius:4px; padding:0 5px; color:var(--hi); font-family: inherit; }
+  /* Product preview: a static picture of the app, built in HTML. */
+  .shot { margin:40px 0 0; border:1px solid var(--line); border-radius:12px; background:#0a0a0a; overflow:hidden; font-size:13px; line-height:1.5; }
+  .shot .bar { display:flex; gap:6px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); color:var(--dim); }
+  .shot .dot { width:10px; height:10px; border-radius:50%; background:#262626; }
+  .shot .bar span:last-child { margin-left:10px; }
+  .shot .body { display:grid; grid-template-columns: 148px 1fr; min-height: 260px; }
+  .shot nav { all:unset; display:flex; flex-direction:column; gap:2px; padding:8px; border-right:1px solid var(--line); color:var(--dim); }
+  .shot nav div { padding:4px 8px; white-space:nowrap; }
+  .shot nav .on { background:#171717; color:var(--hi); }
+  .shot .pane { display:flex; flex-direction:column; min-width:0; }
+  .shot .hint { padding:8px 14px; border-bottom:1px solid var(--line); color:var(--dim); white-space:nowrap; overflow:hidden; }
+  .shot .hint b { color:var(--hi); font-weight:400; margin-right:12px; }
+  .shot .hint kbd { font-size:12px; }
+  .shot table { margin:8px 6px; width:auto; font-size:13px; font-variant-numeric: tabular-nums; }
+  .shot th, .shot td { border:0; padding:1px 8px; white-space:nowrap; }
+  .shot th { color:var(--dim); font-weight:400; }
+  .shot td.r, .shot th.r { text-align:right; }
+  .shot tr.sel td { background:#141414; }
+  .shot tr.sel td:first-child { box-shadow: inset 2px 0 0 var(--ok); }
+  .shot tr.gone td { color:#6b6b6b; }
+  .shot .ok { color:var(--ok); } .shot .warn { color:#fbbf24; }
+  .shot .foot { margin-top:auto; padding:8px 14px; border-top:1px solid var(--line); color:var(--dim); }
+  .shot .foot .ok { font-size:15px; }
+  .rename { margin:12px 0 0; color:var(--dim); font-size:14px; }
+  @media (max-width: 640px) {
+    .shot .body { grid-template-columns: 1fr; }
+    .shot nav { display:none; }
+    .shot .hide-sm { display:none; }
+    /* Keep the preview a real table; the stacking rules above are for the download table. */
+    .shot table { display:table; } .shot tbody { display:table-row-group; }
+    .shot tr { display:table-row; border:0; padding:0; } .shot th, .shot td { display:table-cell; padding:1px 8px; }
+    .rename .file { white-space:nowrap; }
+  }
   details { border-top:1px solid var(--line); padding:14px 0; }
   summary { color:var(--hi); cursor:pointer; }
   details p { margin: 10px 0 0; }
@@ -86,6 +119,25 @@
   <a class="cta" id="hero-dl" href="#download">Download Sovereign Browser</a>
   <a class="cta alt" href="https://github.com/aaravmarfatia-png/sovereign-app/issues/new?template=beta-key.yml">Get a free beta key</a>
   <p class="dim small" id="hero-note">Free during the beta. macOS, Windows and Linux.</p>
+
+  <figure class="shot" role="img" aria-label="Sovereign's SubKill screen: four subscriptions, one cancelled, one waiting on a CAPTCHA, and USD 528.00 saved over the next 12 months">
+    <div class="bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>Sovereign</span></div>
+    <div class="body" aria-hidden="true">
+      <nav><div><kbd>⌘1</kbd> Truth Lens</div><div class="on"><kbd>⌘2</kbd> SubKill</div><div><kbd>⌘3</kbd> Life Vault</div><div><kbd>⌘4</kbd> Notes</div><div><kbd>⌘5</kbd> Settings</div></nav>
+      <div class="pane">
+        <div class="hint"><b>SubKill</b><kbd>a</kbd> add &nbsp; <kbd>d</kbd> dry run &nbsp; <kbd>c</kbd> <kbd>c</kbd> cancel &nbsp; <kbd>h</kbd> watch it</div>
+        <table>
+          <tr><th>service</th><th class="r">amount</th><th class="hide-sm">cycle</th><th>last run</th></tr>
+          <tr class="sel"><td>New York Times</td><td class="r">USD 25.00</td><td class="hide-sm">monthly</td><td></td></tr>
+          <tr class="gone"><td>Peloton</td><td class="r">USD 44.00</td><td class="hide-sm">monthly</td><td class="ok">cancelled</td></tr>
+          <tr><td>Adobe Creative Cloud</td><td class="r">USD 59.99</td><td class="hide-sm">monthly</td><td class="warn">needs you: CAPTCHA</td></tr>
+          <tr><td>Duolingo</td><td class="r">USD 83.99</td><td class="hide-sm">yearly</td><td></td></tr>
+        </table>
+        <div class="foot">saved over the next 12 months: <span class="ok">USD 528.00</span> from 1 cancellation</div>
+      </div>
+    </div>
+  </figure>
+  <p class="rename">Life Vault, same idea: <span class="file before">scan_0034 (2).pdf</span> → <span class="file">2026-04-15_Medical_Bill_USD150.00.pdf</span></p>
 
   <!-- ============ DOWNLOAD ============ -->
   <h2 id="download">Download</h2>
@@ -143,12 +195,12 @@
       in a separate profile and walks the site's own flow: log in → account → billing → cancel. It's built for sites
       that make cancelling hard:</p>
     <ul>
-      <li>It never clicks "Keep my plan", "Pause instead" or discount offers.</li>
-      <li>It knows "your plan will end on … if you cancel" is a warning, not a confirmation, and keeps going until the cancellation is actually confirmed.</li>
-      <li>It stops and hands control to you at CAPTCHAs, two-factor codes and phone-only cancellations, and tells you why.</li>
+      <li>It never clicks "Keep my plan", "Pause instead" or discount offers</li>
+      <li>It knows "your plan will end on … if you cancel" is a warning, not a confirmation, and keeps going until the cancellation is actually confirmed</li>
+      <li>It stops and hands control to you at CAPTCHAs, two-factor codes and phone-only cancellations, and tells you why</li>
       <li><b>Dry run</b> walks the whole flow without pressing the final button, so you can watch what it would do. Dry runs are free forever.</li>
       <li>Every real cancellation goes into a <b>savings ledger</b>: the price times the billing cycles left in a year (a $15/month plan saves $180). The ledger stays on your computer.</li>
-      <li>Logins are kept in your system keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux), never in a file.</li>
+      <li>Logins are kept in your system keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux), never in a file</li>
     </ul>
     <p class="dim small">In Sovereign Browser, visiting a site you track shows "Cancel &lt;service&gt;?" in the toolbar.
       Most sites use the general cancellation flow; some (the New York Times first) have a dedicated script.</p>
@@ -160,11 +212,11 @@
       out the date and the amount, and files a renamed copy:</p>
     <p><span class="file before">scan_0034 (2).pdf</span> → <span class="file">2026-04-15_Medical_Bill_USD150.00.pdf</span></p>
     <ul>
-      <li>Recognises 11 kinds of document: medical bills, utility bills, invoices, receipts, bank statements, tax forms, insurance, ID documents, contracts, letters, and "unknown".</li>
+      <li>Recognises 11 kinds of document: medical bills, utility bills, invoices, receipts, bank statements, tax forms, insurance, ID documents, contracts, letters, and "unknown"</li>
       <li>PDFs with a text layer are read directly. Photos and scans are read with Tesseract OCR (free, installed separately).</li>
-      <li>Your originals are never moved or changed.</li>
-      <li>Everything it reads is searchable, so you can find "that dentist bill from March" by typing a word on it.</li>
-      <li>Anything it can't read goes to a review list instead of being guessed.</li>
+      <li>Your originals are never moved or changed</li>
+      <li>Everything it reads is searchable, so you can find "that dentist bill from March" by typing a word on it</li>
+      <li>Anything it can't read goes to a review list instead of being guessed</li>
       <li>In Sovereign Browser, PDFs and images you download are filed automatically. You can also drag files onto the sidebar.</li>
     </ul>
   </div>
@@ -176,8 +228,8 @@
     <ul>
       <li>Starts with TikTok, Instagram, Facebook, X/Twitter, Snapchat and Threads, Monday to Friday, 9:00 to 17:00. Change any of it; up to 200 sites, including overnight windows.</li>
       <li>To unlock, type 100 random characters by hand. Pasting doesn't work. You get 10 minutes, then the block comes back.</li>
-      <li>The rules can't be loosened while the shield is up, so you can't talk yourself out of it mid-afternoon.</li>
-      <li>It blocks embedded videos and background requests too, not only the page you typed in.</li>
+      <li>The rules can't be loosened while the shield is up, so you can't talk yourself out of it mid-afternoon</li>
+      <li>It blocks embedded videos and background requests too, not only the page you typed in</li>
     </ul>
     <p class="dim small">In Sovereign Browser this is enforced by the browser itself. With the desktop app, it runs in the Chrome extension.</p>
   </div>
@@ -188,7 +240,7 @@
       search index on your own disk built from sites you trust.</p>
     <ul>
       <li>You choose the trusted sites. One click imports Hacker News and Stack Exchange to get started.</li>
-      <li>Results from your trusted sites are marked; the rest are dimmed, so the forum thread stands out from the SEO page.</li>
+      <li>Results from your trusted sites are marked; the rest are dimmed, so the forum thread stands out from the SEO page</li>
       <li>Optional: pages you read on trusted sites are added to your index as you browse. Off until you turn it on.</li>
       <li>Searching your index is instant and works offline. Your searches aren't sent to us; there's no "us" to send them to.</li>
     </ul>
@@ -198,10 +250,10 @@
   <div class="tool" id="library">
     <h3>Your library · notes, settings and sync</h3>
     <ul>
-      <li>Notes in plain Markdown files: create, edit, rename and delete them inside the app, or open them in any text editor.</li>
+      <li>Notes in plain Markdown files: create, edit, rename and delete them inside the app, or open them in any text editor</li>
       <li>Settings, notes, subscriptions and the ledger live as plain JSON and Markdown files in a folder you pick. Open them in any editor; take them with you if you ever leave.</li>
       <li>Put that folder in iCloud Drive or Dropbox to sync between computers. If two computers edit at once, changes are merged instead of one overwriting the other.</li>
-      <li>Passwords are never written to the folder; each computer keeps its own in its keychain.</li>
+      <li>Passwords are never written to the folder; each computer keeps its own in its keychain</li>
     </ul>
   </div>
 
@@ -233,10 +285,10 @@
   <div class="tool"><b>Plus · $40</b>: everything in Starter, plus Life Vault auto-filing with on-device OCR.</div>
   <div class="tool"><b>Pro · $50</b>: everything, including live SubKill cancellations.</div>
   <ul>
-    <li>14-day evaluation with everything on, no key needed.</li>
-    <li>After it ends, these keep working free: Truth Lens search, notes, Focus Shield, SubKill dry runs, and your filed documents.</li>
-    <li>Upgrade any time by buying the higher tier and pasting the new key.</li>
-    <li>Pro should pay for itself the first time SubKill cancels something.</li>
+    <li>14-day evaluation with everything on, no key needed</li>
+    <li>After it ends, these keep working free: Truth Lens search, notes, Focus Shield, SubKill dry runs, and your filed documents</li>
+    <li>Upgrade any time by buying the higher tier and pasting the new key</li>
+    <li>Pro should pay for itself the first time SubKill cancels something</li>
   </ul>
 
   <!-- ============ INSTALL ============ -->
@@ -262,9 +314,9 @@
   <div class="tool">
     <h3>Chrome extension (desktop app only)</h3>
     <ol>
-      <li>Unzip <code>sovereign-extension.zip</code>.</li>
-      <li>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the folder.</li>
-      <li>Open the Sovereign desktop app once so the extension can find it.</li>
+      <li>Unzip <code>sovereign-extension.zip</code></li>
+      <li>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the folder</li>
+      <li>Open the Sovereign desktop app once so the extension can find it</li>
     </ol>
   </div>
   <div class="tool">
@@ -303,9 +355,9 @@
   <h2>Honest limits</h2>
   <ul>
     <li>SubKill needs Google Chrome installed, in the Browser too. Some sites need you for a CAPTCHA or a phone call; it tells you when.</li>
-    <li>Scanned PDFs without a text layer go to a review list; images need Tesseract.</li>
-    <li>The macOS and Windows builds aren't code-signed yet (see <a href="#install">Install help</a>).</li>
-    <li>The Chrome extension isn't on the Chrome Web Store yet; it installs from the zip.</li>
+    <li>Scanned PDFs without a text layer go to a review list; images need Tesseract</li>
+    <li>The macOS and Windows builds aren't code-signed yet (see <a href="#install">Install help</a>)</li>
+    <li>The Chrome extension isn't on the Chrome Web Store yet; it installs from the zip</li>
   </ul>
 
   <footer>Sovereign is independent software. Questions or bugs:

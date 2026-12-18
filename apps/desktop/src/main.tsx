@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 
 import "./index.css"
+import { Key } from "./lib/Keys"
 import { Notes } from "./views/Notes"
 import { Settings } from "./views/Settings"
 import { SubKill } from "./views/SubKill"
@@ -38,14 +39,14 @@ function App() {
   const pillar = PILLARS[active] ?? PILLARS[0]
   return (
     <div className="flex h-screen">
-      <aside className="flex w-36 shrink-0 flex-col border-r border-neutral-800 py-1.5 text-neutral-500">
+      <aside className="flex w-44 shrink-0 flex-col gap-0.5 border-r border-neutral-800 p-2 text-neutral-500">
         {PILLARS.map((p, i) => (
           <button
             key={p.id}
             onClick={() => setActive(i)}
-            className={`px-3 py-0.5 text-left ${i === active ? "text-neutral-100" : ""}`}
+            className={`flex h-8 items-center gap-2 whitespace-nowrap px-2 text-left ${i === active ? "bg-neutral-900 text-neutral-100" : "hover:text-neutral-300"}`}
           >
-            <span className="text-neutral-600">⌘{i + 1}</span> {p.label}
+            <Key k={`⌘${i + 1}`} /> {p.label}
           </button>
         ))}
       </aside>

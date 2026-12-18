@@ -40,14 +40,14 @@ export function FocusView() {
 
   return (
     <div className="h-full overflow-auto p-3">
-      <p className={st.active ? "text-amber-400" : "text-neutral-500"}>
+      <p className={st.active ? "text-warn" : "text-neutral-500"}>
         {st.active
           ? "● Shield is up. Blocked sites need a 100-character typed challenge."
           : bypass
             ? `Unlocked until ${bypass.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`
             : "Shield is down (outside focus hours or turned off)."}
       </p>
-      <p className="mt-1 text-xs text-neutral-600">Enforced by the browser's network layer. There is no extension to remove.</p>
+      <p className="mt-1 text-xs text-neutral-500">Enforced by the browser's network layer. There is no extension to remove.</p>
 
       <label className="mt-4 flex items-center gap-2">
         <input type="checkbox" checked={draft.enabled} onChange={(e) => void save({ ...draft, enabled: e.target.checked })} />
@@ -63,7 +63,7 @@ export function FocusView() {
               const days = draft.days.includes(i) ? draft.days.filter((x) => x !== i) : [...draft.days, i]
               void save({ ...draft, days })
             }}
-            className={`rounded border px-1.5 ${draft.days.includes(i) ? "border-neutral-400 text-neutral-100" : "border-neutral-800 text-neutral-600"}`}
+            className={`rounded border px-1.5 ${draft.days.includes(i) ? "border-neutral-400 text-neutral-100" : "border-neutral-800 text-neutral-500"}`}
           >
             {d}
           </button>
@@ -106,13 +106,13 @@ export function FocusView() {
         {draft.sites.map((s) => (
           <li key={s} className="flex justify-between py-0.5">
             <span>{s}</span>
-            <button onClick={() => void save({ ...draft, sites: draft.sites.filter((x) => x !== s) })} className="text-neutral-600 hover:text-neutral-300">
+            <button onClick={() => void save({ ...draft, sites: draft.sites.filter((x) => x !== s) })} className="text-neutral-500 hover:text-neutral-300">
               remove
             </button>
           </li>
         ))}
       </ul>
-      {msg && <p className="mt-3 text-amber-400">{msg}</p>}
+      {msg && <p className="mt-3 text-warn">{msg}</p>}
     </div>
   )
 }

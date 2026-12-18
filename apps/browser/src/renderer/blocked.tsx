@@ -67,7 +67,7 @@ function Blocked() {
       {!active && dest ? (
         <p className="mt-3">
           The shield is down right now.{" "}
-          <a href={dest} className="text-green-300">
+          <a href={dest} className="text-ok">
             Continue to {host}
           </a>
         </p>
@@ -84,7 +84,7 @@ function Blocked() {
             className="select-none py-3 text-lg tracking-wider break-all"
           >
             {[...challenge].map((c, i) => (
-              <span key={i} className={i < typed.length ? (i === bad ? "text-red-400" : "text-green-400") : "text-neutral-200"}>
+              <span key={i} className={i < typed.length ? (i === bad ? "text-bad" : "text-ok") : "text-neutral-200"}>
                 {c}
               </span>
             ))}
@@ -112,14 +112,14 @@ function Blocked() {
             }}
             className="w-full border border-neutral-700 bg-neutral-900 p-2 text-neutral-50 outline-none"
           />
-          <p className={bad >= 0 ? "text-red-400" : "text-neutral-500"}>
+          <p className={bad >= 0 ? "text-bad" : "text-neutral-500"}>
             {typed.length}/{challenge.length}
             {bad >= 0 ? ` · wrong character at position ${bad + 1}` : typed.length === challenge.length ? " · press enter" : ""}
           </p>
         </>
       )}
-      {msg && <p className="mt-2 text-amber-400">{msg}</p>}
-      <p className="mt-10 text-neutral-600">Sovereign Focus Shield runs entirely on this computer. Close this tab and get back to work.</p>
+      {msg && <p className="mt-2 text-warn">{msg}</p>}
+      <p className="mt-10 text-neutral-500">Sovereign Focus Shield runs entirely on this computer. Close this tab and get back to work.</p>
     </div>
   )
 }

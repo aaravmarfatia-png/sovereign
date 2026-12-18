@@ -24,7 +24,7 @@ export function BrowserSettingsView() {
       <input type="checkbox" checked={s[key]} onChange={(e) => void set({ [key]: e.target.checked })} className="mt-0.5" />
       <span>
         {label}
-        <span className="block text-xs text-neutral-600">{hint}</span>
+        <span className="block text-xs text-neutral-500">{hint}</span>
       </span>
     </label>
   )

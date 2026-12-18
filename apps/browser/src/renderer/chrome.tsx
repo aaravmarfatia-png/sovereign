@@ -71,14 +71,14 @@ function Chrome() {
             ) : t.favicon ? (
               <img src={t.favicon} alt="" className="h-3.5 w-3.5 shrink-0" />
             ) : (
-              <span className="w-3.5 shrink-0 text-center text-neutral-600">○</span>
+              <span className="w-3.5 shrink-0 text-center text-neutral-500">○</span>
             )}
             <span className="min-w-0 flex-1 truncate">{t.url.startsWith(NEW_TAB) ? "New Tab" : t.title || t.url}</span>
             <button
               aria-label="Close tab"
               onMouseDown={(e) => e.stopPropagation()}
               onClick={() => void b.invoke("tab_close", { id: t.id })}
-              className="shrink-0 px-0.5 text-neutral-600 hover:text-neutral-200"
+              className="shrink-0 px-0.5 text-neutral-500 hover:text-neutral-200"
             >
               ×
             </button>
@@ -88,7 +88,7 @@ function Chrome() {
           +
         </button>
         <div className="min-w-4 flex-1" />
-        {status && <span className="nodrag mb-2 max-w-96 truncate text-xs text-amber-400" title={status}>{status}</span>}
+        {status && <span className="nodrag mb-2 max-w-96 truncate text-xs text-warn" title={status}>{status}</span>}
       </div>
 
       {/* Toolbar */}
@@ -103,7 +103,7 @@ function Chrome() {
 
         <div className="mx-1 flex h-7 min-w-0 flex-1 items-center gap-2 rounded bg-neutral-950 px-2 focus-within:outline focus-within:outline-1 focus-within:outline-neutral-500">
           {s.trusted && !editing && (
-            <span title="Trusted by Truth Lens: this site is in your verified-human index" className="shrink-0 text-xs text-green-500">
+            <span title="Trusted by Truth Lens: this site is in your verified-human index" className="shrink-0 text-xs text-ok">
               ✓ trusted
             </span>
           )}
@@ -126,7 +126,7 @@ function Chrome() {
                 e.currentTarget.blur()
               }
             }}
-            className="min-w-0 flex-1 bg-transparent text-neutral-100 outline-none placeholder:text-neutral-600"
+            className="min-w-0 flex-1 bg-transparent text-neutral-100 outline-none placeholder:text-neutral-500"
           />
         </div>
 
@@ -134,13 +134,13 @@ function Chrome() {
           <button
             title={`You track ${s.subscription.service} in SubKill. Open it to cancel.`}
             onClick={() => void b.invoke("panel_toggle", { pillar: "subkill" })}
-            className="shrink-0 rounded border border-red-900 px-2 py-0.5 text-xs text-red-300 hover:bg-red-950"
+            className="shrink-0 rounded border border-bad/40 px-2 py-0.5 text-xs text-bad hover:bg-bad/10"
           >
             Cancel {s.subscription.service}?
           </button>
         )}
         {s.focusActive && (
-          <button title="Focus Shield is up" onClick={() => void b.invoke("panel_toggle", { pillar: "focus" })} className="shrink-0 px-1 text-xs text-amber-400">
+          <button title="Focus Shield is up" onClick={() => void b.invoke("panel_toggle", { pillar: "focus" })} className="shrink-0 px-1 text-xs text-warn">
             ● focus
           </button>
         )}
@@ -169,7 +169,7 @@ function Btn({ label, disabled, onClick, children }: { label: string; disabled?:
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="h-7 w-7 shrink-0 rounded text-neutral-300 hover:bg-neutral-700 disabled:text-neutral-600 disabled:hover:bg-transparent"
+      className="h-7 w-7 shrink-0 rounded text-neutral-300 hover:bg-neutral-700 disabled:text-neutral-500 disabled:hover:bg-transparent"
     >
       {children}
     </button>
