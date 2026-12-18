@@ -1,7 +1,11 @@
 # Installing Sovereign
 
-Sovereign is two parts: the desktop app and the browser extension. Both are free
-to download, with a 14-day evaluation that has everything switched on. After that,
+There are two ways to run Sovereign, and both are free to download:
+
+- **Sovereign Browser**: a Chromium browser with all five tools built in. One download.
+- **The desktop app + the Chrome extension**: if you'd rather keep your current browser.
+
+They share one data folder, so only one can be open at a time. Either way you get a 14-day evaluation that has everything switched on. After that,
 search, notes, Focus Shield and SubKill dry runs stay free, and a one-time license adds:
 
 | Tier | Price | Adds |
@@ -9,6 +13,21 @@ search, notes, Focus Shield and SubKill dry runs stay free, and a one-time licen
 | Starter | $20 | library sync through iCloud/Dropbox, Truth Lens bulk imports |
 | Plus | $40 | everything in Starter + Life Vault auto-filing |
 | Pro | $50 | everything + live SubKill cancellations |
+
+## Sovereign Browser
+
+Download `Sovereign-Browser-…` for your system from the GitHub Releases page
+(on a Mac, `arm64` is Apple Silicon and `x64` is Intel).
+
+**macOS.** Open the .dmg and drag Sovereign Browser into Applications. The first time,
+right-click it → Open → Open. If macOS says the app "is damaged", run
+`xattr -dr com.apple.quarantine "/Applications/Sovereign Browser.app"` in Terminal.
+
+**Windows.** Run the installer; if SmartScreen warns you, click *More info* → *Run anyway*.
+
+**Linux.** Install the .deb, or `chmod +x` the AppImage and run it.
+
+No extension is needed. SubKill still uses your installed Google Chrome (see below).
 
 ## Desktop app
 
